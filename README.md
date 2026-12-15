@@ -26,6 +26,9 @@ arquivo `.lel` é criado ali e abre no editor.
 
 Uma solution pode ter vários `.lel` (um por domínio). Os links valem só dentro do mesmo arquivo.
 
+Para começar o léxico de um projeto que já existe, `docs/GERAR-LEL-COM-IA.md` traz um pedido
+pronto para colar numa IA: explica o que é o LEL e o formato do arquivo, e pede o `.lel` do projeto.
+
 ## O editor
 
 - **Esquerda:** busca por nome ou sinônimo, lista dos símbolos em ordem alfabética e o
