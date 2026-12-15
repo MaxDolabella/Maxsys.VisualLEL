@@ -1,7 +1,7 @@
 # Visual LEL
 
 Extensão para o Visual Studio 2026 que mantém o **léxico do domínio** dentro da solution,
-ao lado do código.
+ao lado do código, e sugere os termos do léxico na hora de dar nome às coisas no C#.
 
 Um LEL (Léxico Ampliado da Linguagem; em inglês, *Language Extended Lexicon*) é um glossário
 em que cada termo, chamado **símbolo**, tem:
@@ -109,6 +109,38 @@ As três últimas vêm da circularidade e nenhuma é erro. Símbolo que **não c
 costuma ter descrito por extenso algo que já é símbolo. Símbolo que **ninguém cita** pode
 estar certo (um ator principal, por exemplo); quando há problema, ele costuma estar nos
 outros símbolos, que falam do conceito sem usar o nome.
+
+## Os símbolos no código (IntelliSense)
+
+Ao **dar nome** a algo num arquivo C#, a lista de sugestões do Visual Studio traz os símbolos
+dos léxicos da solution, já escritos como identificador: sem acentos, com as palavras coladas
+e na convenção do que você está nomeando. Com o símbolo "Parede de fogo":
+
+| Você está nomeando | Exemplo do que digita | Sugestão |
+|---|---|---|
+| Classe, struct, record, enum | `class Par` | `ParedeDeFogo` |
+| Interface | `interface Par` | `IParedeDeFogo` |
+| Método, propriedade, evento | `public void Par` | `ParedeDeFogo` |
+| Variável local ou parâmetro | `var par` | `paredeDeFogo` |
+| Campo privado | `private readonly string _par` | `_paredeDeFogo` |
+| `const` | `private const int PAR` | `PAREDE_DE_FOGO` |
+| `static readonly` | `private static readonly string Par` | `ParedeDeFogo` |
+
+- **Sinônimos também são sugeridos**: "Paredes de fogo" vira `ParedesDeFogo`, bom para nome de lista.
+- **O nome do léxico aparece ao lado do item**, e o painel de descrição mostra o símbolo, o
+  tipo e a primeira noção.
+- **Só onde se dá nome.** No meio de uma expressão (`x = par`) o léxico não aparece; ali valem
+  as sugestões normais do C#, que continuam todas lá.
+- **`private string Par`** ainda pode virar campo ou método, então a lista traz as duas formas
+  (`_paredeDeFogo` e `ParedeDeFogo`).
+- **Vale o que está salvo.** Um símbolo novo passa a ser sugerido depois do Ctrl+S no léxico,
+  sem reabrir a solution.
+- São lidos todos os `.lel` da pasta da solution e das subpastas (menos `bin`, `obj`, `.git`,
+  `.vs` e `node_modules`), e valem para todos os projetos.
+
+Detalhes da conversão: a pontuação e o hífen separam palavras ("guarda-chuva" →
+`GuardaChuva`); nome que começa por número ganha `_` ("3 vias" → `_3Vias`); e nome que daria
+uma palavra reservada sai com `@` ("Base" numa variável → `@base`).
 
 ## O arquivo `.lel`
 
