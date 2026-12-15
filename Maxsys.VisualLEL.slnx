@@ -1,0 +1,7 @@
+<Solution>
+  <Folder Name="/.misc/">
+    <File Path=".gitignore" />
+    <File Path="docs/superpowers/plans/2026-12-15-lel-editor-fase1.md" />
+    <File Path="docs/superpowers/specs/2026-12-15-lal-editor-design.md" />
+  </Folder>
+</Solution>
