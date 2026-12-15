@@ -18,11 +18,6 @@
     <VSSDKBuildToolsAutoSetup>true</VSSDKBuildToolsAutoSetup>
     <GeneratePkgDefFile>true</GeneratePkgDefFile>
     <DeployExtension Condition="'$(Configuration)' == 'Debug'">true</DeployExtension>
-
-    <!-- F5 abre a instância experimental do VS (sandbox separada da instalação normal). -->
-    <StartAction>Program</StartAction>
-    <StartProgram>$(DevEnvDir)devenv.exe</StartProgram>
-    <StartArguments>/rootsuffix Exp</StartArguments>
   </PropertyGroup>
 
   <ItemGroup>
