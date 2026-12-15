@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <RootNamespace>Maxsys.VisualLEL.CodeAnalysis</RootNamespace>
+    <!--
+      A parte da extensão que olha o código C#: descobre o que está sendo nomeado e entrega
+      as sugestões do léxico ao IntelliSense. Usa o Roslyn (o compilador de C# em forma de
+      biblioteca), mas NADA do Visual Studio, e por isso roda nos testes com `dotnet test`.
+    -->
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!--
+      Versão do Roslyn do VS mais antigo que a extensão aceita (17.14 traz o Roslyn 4.14).
+      Compilar contra uma versão mais nova quebraria nesse VS.
+      PrivateAssets=all: o pacote não "vaza" para o projeto VSIX, que assim não empacota uma
+      segunda cópia do Roslyn (o VS já tem a dele, como no caso do Newtonsoft.Json).
+    -->
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Features" Version="4.14.0" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Maxsys.VisualLEL.Core\Maxsys.VisualLEL.Core.csproj" />
+  </ItemGroup>
+
+</Project>

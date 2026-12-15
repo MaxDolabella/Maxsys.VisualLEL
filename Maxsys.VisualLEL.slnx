@@ -7,14 +7,17 @@
     <File Path="docs/TESTE-MANUAL.md" />
     <File Path="docs/superpowers/plans/2026-12-15-lel-editor-fase1.md" />
     <File Path="docs/superpowers/specs/2026-12-15-lal-editor-design.md" />
+    <File Path="docs/superpowers/specs/2026-12-15-lel-intellisense-design.md" />
   </Folder>
   <Folder Name="/src/">
+    <Project Path="src/Maxsys.VisualLEL.CodeAnalysis/Maxsys.VisualLEL.CodeAnalysis.csproj" />
     <Project Path="src/Maxsys.VisualLEL.Core/Maxsys.VisualLEL.Core.csproj" />
     <Project Path="src/Maxsys.VisualLEL/Maxsys.VisualLEL.csproj">
       <Deploy Solution="Debug|*" />
     </Project>
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Maxsys.VisualLEL.CodeAnalysis.Tests/Maxsys.VisualLEL.CodeAnalysis.Tests.csproj" />
     <Project Path="tests/Maxsys.VisualLEL.Core.Tests/Maxsys.VisualLEL.Core.Tests.csproj" />
   </Folder>
 </Solution>

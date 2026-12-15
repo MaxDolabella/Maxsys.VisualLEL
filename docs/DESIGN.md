@@ -1,6 +1,7 @@
 # Design
 
-O que o produto faz e por quê está em `superpowers/specs/2026-12-15-lal-editor-design.md`.
+O que o produto faz e por quê está em `superpowers/specs/2026-12-15-lal-editor-design.md`
+(editor) e `superpowers/specs/2026-12-15-lel-intellisense-design.md` (IntelliSense).
 Este documento explica **como o código está organizado** para quem vai mantê-lo.
 
 ## Estrutura
@@ -14,6 +15,12 @@ src/Maxsys.VisualLEL.Core/    netstandard2.0, sem dependência do VS nem do WPF
   Storage/      LexiconSerializer (JSON), LexiconFile (disco)
   Validation/   LexiconValidator e seus tipos
   Editing/      LexiconEditor (criar, apagar, renomear), NavigationHistory (voltar/avançar)
+  Naming/       IdentifierNaming (termo do léxico → identificador de C# em cada convenção)
+  Completion/   CompletionCatalog (as sugestões), LexiconFolder (acha os .lel de uma pasta),
+                CompletionCatalogCache (guarda em memória e observa a pasta)
+src/Maxsys.VisualLEL.CodeAnalysis/   netstandard2.0, usa o Roslyn mas nada do VS
+  DeclarationKindDetector     "o que está sendo nomeado na posição do cursor?"
+  LexiconCompletionProvider   a peça que o IntelliSense do C# consulta
 src/Maxsys.VisualLEL/         VSIX, net472
   VisualLelPackage.cs / .vsct / PackageGuids.cs / PackageIds.cs / VSPackage.resx
   Editor/       LexiconEditorFactory e LexiconEditorPane (integração com o VS),
@@ -22,7 +29,8 @@ src/Maxsys.VisualLEL/         VSIX, net472
   Commands/     AddLexiconCommand, ValidateLexiconCommand
   Dialogs/      NameDialog
   Services/     ErrorListReporter, SolutionExplorerSelection
-tests/Maxsys.VisualLEL.Core.Tests/   xunit, net8.0
+tests/Maxsys.VisualLEL.Core.Tests/           xunit, net8.0
+tests/Maxsys.VisualLEL.CodeAnalysis.Tests/   xunit, net8.0
 ```
 
 ## Por que o Core é separado
@@ -167,3 +175,38 @@ hoje funciona.
 
 Nada foi construído, mas o que ela precisa já existe: `LexiconFile.Load` lê um `.lel` sem
 depender do VS nem do editor aberto, e o arquivo tem `version` para o formato evoluir.
+
+## IntelliSense no C# (fase 2)
+
+Ao dar nome a algo no código, o VS sugere os símbolos dos léxicos da solution. O caminho de
+uma tecla:
+
+1. O Roslyn (o compilador de C#, que também faz o IntelliSense) consulta todas as peças de
+   sugestão registradas, entre elas `LexiconCompletionProvider`.
+2. A peça pede a `DeclarationKindDetector` as convenções para a posição do cursor. Lista
+   vazia quer dizer "aqui não se dá nome a nada", e ela não sugere.
+3. Pede a `CompletionCatalogCache` o catálogo da pasta da solution. Na primeira vez os
+   `.lel` são lidos em segundo plano; depois o catálogo fica em memória até algum `.lel`
+   mudar no disco (um `FileSystemWatcher` avisa).
+4. `CompletionCatalog` devolve os termos (nomes e sinônimos) já convertidos por
+   `IdentifierNaming`, e a peça os entrega ao Roslyn.
+
+**Como o VS encontra a peça.** Pelo MEF, o mecanismo de plug-ins do VS: a classe tem o
+atributo `ExportCompletionProvider` e a DLL é declarada no manifesto do VSIX como
+`MefComponent`. Não há código no projeto VSIX para isso; ele só empacota a DLL.
+
+**Por que o detector olha a árvore de sintaxe e não o texto.** O código, enquanto é
+digitado, está incompleto, e ainda assim o Roslyn monta a árvore: `var par` sem ponto e
+vírgula já é uma declaração de variável. Decidir por texto ("a palavra anterior é `var`?")
+erraria em genéricos, comentários, strings e em tudo que a árvore já resolve.
+
+**Ambiguidade conhecida.** `private string Par` tanto pode virar campo quanto método. O
+Roslyn lê como campo até aparecer o `(`. Nesse caso o detector devolve duas convenções
+(`_camelCase` e PascalCase) e a lista mostra as duas formas.
+
+**Versão do Roslyn.** O projeto compila contra o Roslyn 4.14 (o do VS 17.14, o mais antigo
+aceito) e não o empacota; em VS mais novo, o próprio VS redireciona para a versão dele.
+
+**Testes.** `LexiconCompletionProviderTests` monta uma solution de mentira (`AdhocWorkspace`)
+numa pasta temporária com um `.lel`, registra a peça por MEF e pede a lista ao serviço de
+sugestões do Roslyn: é o mesmo caminho do VS, menos o VS.

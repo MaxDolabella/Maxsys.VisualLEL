@@ -61,6 +61,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Maxsys.VisualLEL.Core\Maxsys.VisualLEL.Core.csproj" />
+    <!-- Sugestões do léxico no IntelliSense do C#. O VS a carrega como componente MEF (ver o manifesto). -->
+    <ProjectReference Include="..\Maxsys.VisualLEL.CodeAnalysis\Maxsys.VisualLEL.CodeAnalysis.csproj" />
   </ItemGroup>
 
 </Project>
