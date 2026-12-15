@@ -35,6 +35,8 @@ Uma solution pode ter vários `.lel` (um por domínio). Os links valem só dentr
 | Para | Faça |
 |---|---|
 | Criar símbolo | botão **+ Símbolo** |
+| Adicionar noção ou impacto | botão **+** ao lado do título; o **×** remove |
+| Adicionar sinônimo | digite na caixa de sinônimo e aperte Enter, clique no **+** ou saia da caixa: o texto vira uma etiqueta; o **×** da etiqueta remove |
 | Abrir o símbolo citado num texto | **Ctrl+clique** no trecho sublinhado |
 | Voltar / avançar na navegação | **Alt+←** / **Alt+→** |
 | Excluir símbolo | botão **Excluir símbolo** ou tecla Delete na lista |
@@ -79,7 +81,13 @@ de existir (o texto passa a não casar com nenhum símbolo).
 
 O botão **Validar** (ou **Validar léxico** no menu de contexto do arquivo, ou simplesmente
 salvar) manda os problemas para a **Error List** do Visual Studio. Dois cliques num item
-abrem o símbolo com problema, e a lista ganha um ⚠ ao lado dele.
+abrem o símbolo com problema, e a lista ganha um ⚠ ao lado dele (ou um ⓘ, quando há só informação).
+
+São três níveis, que caem nos três filtros da Error List (Erros, Avisos, Mensagens):
+
+- **Erro:** o léxico está objetivamente errado.
+- **Aviso:** indício forte de descrição incompleta; merece revisão.
+- **Informação:** só uma observação; pode ser legítimo.
 
 | Problema | Nível |
 |---|---|
@@ -87,9 +95,14 @@ abrem o símbolo com problema, e a lista ganha um ⚠ ao lado dele.
 | Nome ou sinônimo repetido no léxico | Erro |
 | Símbolo sem noção, ou sem impacto | Erro |
 | Noção ou impacto vazio ou repetido | Erro |
-| Símbolo isolado (não cita ninguém e ninguém o cita) | Erro |
+| Símbolo isolado (não cita ninguém e ninguém o cita) | Aviso |
 | Símbolo que não cita nenhum outro | Aviso |
-| Símbolo que nenhum outro cita | Aviso |
+| Símbolo que nenhum outro cita (mas cita alguém) | Informação |
+
+As três últimas vêm da circularidade e nenhuma é erro. Símbolo que **não cita ninguém**
+costuma ter descrito por extenso algo que já é símbolo. Símbolo que **ninguém cita** pode
+estar certo (um ator principal, por exemplo); quando há problema, ele costuma estar nos
+outros símbolos, que falam do conceito sem usar o nome.
 
 ## O arquivo `.lel`
 
