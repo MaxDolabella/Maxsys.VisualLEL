@@ -72,14 +72,26 @@ public sealed class ErrorListReporter : IDisposable
         var task = new ErrorTask
         {
             Category = TaskCategory.BuildCompile,
-            ErrorCategory = issue.Severity == ValidationSeverity.Error
-                ? TaskErrorCategory.Error
-                : TaskErrorCategory.Warning,
+            ErrorCategory = ToErrorListCategory(issue.Severity),
             Text = issue.Message,
             Document = filePath,
         };
 
         task.Navigate += (_, __) => _navigateToSymbol(filePath, issue.SymbolId);
         return task;
+    }
+
+    /// <summary>Erro, aviso e informação do validador viram os três filtros da Error List (Erros, Avisos, Mensagens).</summary>
+    private static TaskErrorCategory ToErrorListCategory(ValidationSeverity severity)
+    {
+        switch (severity)
+        {
+            case ValidationSeverity.Error:
+                return TaskErrorCategory.Error;
+            case ValidationSeverity.Warning:
+                return TaskErrorCategory.Warning;
+            default:
+                return TaskErrorCategory.Message;
+        }
     }
 }

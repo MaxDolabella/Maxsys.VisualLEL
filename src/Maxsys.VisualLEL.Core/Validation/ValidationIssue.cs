@@ -2,10 +2,17 @@ using System;
 
 namespace Maxsys.VisualLEL.Validation;
 
+/// <summary>Gravidade de um problema, da mais grave para a mais leve.</summary>
 public enum ValidationSeverity
 {
+    /// <summary>O léxico está objetivamente errado (nome vazio, termo repetido, símbolo sem noção).</summary>
     Error,
+
+    /// <summary>Indício forte de descrição incompleta; merece revisão.</summary>
     Warning,
+
+    /// <summary>Só uma observação: pode ser legítimo, mas vale conferir.</summary>
+    Info,
 }
 
 /// <summary>As regras de validação, na ordem em que aparecem para um mesmo símbolo.</summary>

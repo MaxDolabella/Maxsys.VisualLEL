@@ -34,7 +34,14 @@ public sealed class SymbolViewModel : ViewModelBase
         new SymbolTypeOption(SymbolType.State, "Estado"),
     };
 
+    /// <summary>Marcador da lista para símbolo com erro ou aviso.</summary>
+    public const string WARNING_MARKER = "⚠";
+
+    /// <summary>Marcador da lista para símbolo que só tem informação.</summary>
+    public const string INFO_MARKER = "ⓘ";
+
     private string _newSynonymText = "";
+    private string _issueMarker = WARNING_MARKER;
     private bool _hasIssues;
     private string _issueSummary = "";
 
@@ -105,7 +112,7 @@ public sealed class SymbolViewModel : ViewModelBase
         }
     }
 
-    /// <summary>O símbolo teve problema na última validação (o ⚠ da lista).</summary>
+    /// <summary>O símbolo teve algum item na última validação (mostra o marcador na lista).</summary>
     public bool HasIssues
     {
         get => _hasIssues;
@@ -116,7 +123,18 @@ public sealed class SymbolViewModel : ViewModelBase
         }
     }
 
-    /// <summary>As mensagens da última validação, uma por linha (dica do ⚠).</summary>
+    /// <summary>O marcador ao lado do nome na lista: ⚠ para erro ou aviso, ⓘ quando só há informação.</summary>
+    public string IssueMarker
+    {
+        get => _issueMarker;
+        set
+        {
+            _issueMarker = value;
+            RaisePropertyChanged();
+        }
+    }
+
+    /// <summary>As mensagens da última validação, uma por linha (dica do marcador).</summary>
     public string IssueSummary
     {
         get => _issueSummary;

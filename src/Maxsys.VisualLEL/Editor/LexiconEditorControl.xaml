@@ -101,7 +101,7 @@
                         <DataTemplate DataType="{x:Type local:SymbolViewModel}">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="{Binding DisplayName}" />
-                                <TextBlock Text="  ⚠" ToolTip="{Binding IssueSummary}"
+                                <TextBlock Text="{Binding IssueMarker, StringFormat='  {0}'}" ToolTip="{Binding IssueSummary}"
                                            Visibility="{Binding HasIssues, Converter={StaticResource BoolToVisibility}}" />
                             </StackPanel>
                         </DataTemplate>

@@ -58,17 +58,23 @@ public static class LexiconValidator
         return issues;
     }
 
-    /// <summary>Princípio da circularidade: todo símbolo deve citar e ser citado.</summary>
+    /// <summary>
+    /// Princípio da circularidade: usar ao máximo os símbolos do léxico nas descrições dos outros.
+    /// Nenhum dos três casos é erro. Na literatura do LEL (Kaplan, Hadad, Doorn e Leite, WER 2000)
+    /// eles são indícios para revisão:
+    /// quem não cita ninguém provavelmente descreveu por extenso algo que já é símbolo (aviso);
+    /// quem não é citado pode ser legítimo, e o problema, se houver, está nos outros símbolos (informação).
+    /// </summary>
     private static void AddCircularityIssue(List<ValidationIssue> issues, Symbol symbol, ReferenceGraph graph)
     {
         string name = DisplayName(symbol);
         bool citesNobody = graph.GetReferences(symbol.Id).Count == 0;
         bool nobodyCitesIt = graph.GetReferencedBy(symbol.Id).Count == 0;
 
-        // O símbolo isolado recebe só o erro; os dois avisos junto seriam ruído.
+        // O símbolo isolado recebe só um aviso; somar a ele os outros dois seria ruído.
         if (citesNobody && nobodyCitesIt)
         {
-            issues.Add(Error(ValidationRule.Isolated, symbol,
+            issues.Add(Warning(ValidationRule.Isolated, symbol,
                 $"\"{name}\" está isolado: não cita nenhum símbolo e nenhum símbolo o cita."));
         }
         else if (citesNobody)
@@ -77,7 +83,8 @@ public static class LexiconValidator
         }
         else if (nobodyCitesIt)
         {
-            issues.Add(Warning(ValidationRule.NotReferenced, symbol, $"Nenhum símbolo cita \"{name}\"."));
+            issues.Add(Info(ValidationRule.NotReferenced, symbol,
+                $"Nenhum símbolo cita \"{name}\". Veja se outro símbolo descreve esse conceito sem usar o nome."));
         }
     }
 
@@ -169,5 +176,10 @@ public static class LexiconValidator
     private static ValidationIssue Warning(ValidationRule rule, Symbol symbol, string message)
     {
         return new ValidationIssue(rule, ValidationSeverity.Warning, symbol.Id, message);
+    }
+
+    private static ValidationIssue Info(ValidationRule rule, Symbol symbol, string message)
+    {
+        return new ValidationIssue(rule, ValidationSeverity.Info, symbol.Id, message);
     }
 }

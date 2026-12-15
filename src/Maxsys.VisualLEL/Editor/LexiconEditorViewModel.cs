@@ -249,14 +249,18 @@ public sealed class LexiconEditorViewModel : ViewModelBase
     /// <summary>Marca na lista os símbolos com problema na validação que acabou de rodar.</summary>
     public void ApplyValidation(IReadOnlyList<ValidationIssue> issues)
     {
-        ILookup<Guid, string> messagesBySymbol = issues.ToLookup(issue => issue.SymbolId, issue => issue.Message);
+        ILookup<Guid, ValidationIssue> issuesBySymbol = issues.ToLookup(issue => issue.SymbolId);
 
         foreach (SymbolViewModel symbol in _allSymbols)
         {
-            List<string> messages = messagesBySymbol[symbol.Model.Id].ToList();
+            List<ValidationIssue> symbolIssues = issuesBySymbol[symbol.Model.Id].ToList();
 
-            symbol.HasIssues = messages.Count > 0;
-            symbol.IssueSummary = string.Join(Environment.NewLine, messages);
+            // Símbolo que só tem informações ganha o ⓘ; com qualquer erro ou aviso, o ⚠.
+            bool hasErrorOrWarning = symbolIssues.Any(issue => issue.Severity != ValidationSeverity.Info);
+
+            symbol.HasIssues = symbolIssues.Count > 0;
+            symbol.IssueMarker = hasErrorOrWarning ? SymbolViewModel.WARNING_MARKER : SymbolViewModel.INFO_MARKER;
+            symbol.IssueSummary = string.Join(Environment.NewLine, symbolIssues.Select(issue => issue.Message));
         }
     }
 

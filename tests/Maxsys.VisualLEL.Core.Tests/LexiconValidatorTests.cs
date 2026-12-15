@@ -173,7 +173,7 @@ public class LexiconValidatorTests
     }
 
     [Fact]
-    public void Isolated_symbol_gets_only_the_Isolated_error()
+    public void Isolated_symbol_gets_only_the_Isolated_warning()
     {
         Lexicon lexicon = Circular();
         lexicon.Add("Rescaldo", notion: "Fim.", impact: "Nada.");
@@ -182,7 +182,7 @@ public class LexiconValidatorTests
             LexiconValidator.Validate(lexicon), candidate => candidate.SymbolId == lexicon.Get("Rescaldo").Id);
 
         Assert.Equal(ValidationRule.Isolated, issue.Rule);
-        Assert.Equal(ValidationSeverity.Error, issue.Severity);
+        Assert.Equal(ValidationSeverity.Warning, issue.Severity);
         Assert.Equal("\"Rescaldo\" está isolado: não cita nenhum símbolo e nenhum símbolo o cita.", issue.Message);
     }
 
@@ -202,7 +202,7 @@ public class LexiconValidatorTests
     }
 
     [Fact]
-    public void Symbol_nobody_cites_is_warning()
+    public void Symbol_nobody_cites_is_info()
     {
         Lexicon lexicon = Circular();
         lexicon.Add("Rescaldo", notion: "Depois do Fogo.", impact: "Nada.");
@@ -211,8 +211,10 @@ public class LexiconValidatorTests
             LexiconValidator.Validate(lexicon), candidate => candidate.SymbolId == lexicon.Get("Rescaldo").Id);
 
         Assert.Equal(ValidationRule.NotReferenced, issue.Rule);
-        Assert.Equal(ValidationSeverity.Warning, issue.Severity);
-        Assert.Equal("Nenhum símbolo cita \"Rescaldo\".", issue.Message);
+        Assert.Equal(ValidationSeverity.Info, issue.Severity);
+        Assert.Equal(
+            "Nenhum símbolo cita \"Rescaldo\". Veja se outro símbolo descreve esse conceito sem usar o nome.",
+            issue.Message);
     }
 
     [Fact]
