@@ -10,18 +10,54 @@ namespace Maxsys.VisualLEL.Editor;
 /// </summary>
 public static class ThemeKeys
 {
+    // ----- Fundo e texto da tela -----
+
     public static object Window => VsBrushes.WindowKey;
 
     public static object WindowText => VsBrushes.WindowTextKey;
 
+    /// <summary>Texto secundário: rótulos de seção, dicas, textos de "nada aqui".</summary>
     public static object GrayText => VsBrushes.GrayTextKey;
 
-    public static object TextBoxStyle => VsResourceKeys.TextBoxStyleKey;
+    /// <summary>Fundo do painel da esquerda (a lista), um tom diferente do fundo do formulário.</summary>
+    public static object PanelBackground => EnvironmentColors.ToolWindowBackgroundBrushKey;
 
-    public static object ButtonStyle => VsResourceKeys.ButtonStyleKey;
+    /// <summary>Linhas que separam as áreas da tela.</summary>
+    public static object Separator => EnvironmentColors.ToolWindowBorderBrushKey;
+
+    // ----- Caixas de texto e cartões -----
+
+    public static object InputBackground => CommonControlsColors.TextBoxBackgroundBrushKey;
+
+    public static object InputBorder => CommonControlsColors.TextBoxBorderBrushKey;
+
+    public static object InputText => CommonControlsColors.TextBoxTextBrushKey;
+
+    /// <summary>Borda da caixa que está com o cursor.</summary>
+    public static object FocusBorder => CommonControlsColors.TextBoxBorderFocusedBrushKey;
+
+    // ----- Realces -----
+
+    /// <summary>Fundo de botão ou item da lista com o mouse em cima.</summary>
+    public static object HoverBackground => EnvironmentColors.CommandBarMouseOverBackgroundBeginBrushKey;
+
+    /// <summary>Fundo e texto do símbolo selecionado na lista (as mesmas cores do Solution Explorer).</summary>
+    public static object SelectionBackground => TreeViewColors.SelectedItemActiveBrushKey;
+
+    public static object SelectionText => TreeViewColors.SelectedItemActiveTextBrushKey;
+
+    /// <summary>Cor de link do tema: sublinhado dos símbolos citados e etiquetas de "Referenciado por".</summary>
+    public static object LinkBrush => EnvironmentColors.ControlLinkTextBrushKey;
+
+    // ----- Estilos e fonte prontos do VS -----
 
     public static object ComboBoxStyle => VsResourceKeys.ComboBoxStyleKey;
 
-    /// <summary>Cor de link do tema: é a cor do sublinhado dos símbolos citados.</summary>
-    public static object LinkBrush => EnvironmentColors.ControlLinkTextBrushKey;
+    /// <summary>Barras de rolagem no visual do VS (as do WPF puro ficam claras no tema escuro).</summary>
+    public static object ScrollViewerStyle => VsResourceKeys.ScrollViewerStyleKey;
+
+    /// <summary>A fonte que o usuário configurou para o ambiente do VS.</summary>
+    public static object EnvironmentFontFamily => VsFonts.EnvironmentFontFamilyKey;
+
+    public static object EnvironmentFontSize => VsFonts.EnvironmentFontSizeKey;
 }

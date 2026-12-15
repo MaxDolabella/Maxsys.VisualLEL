@@ -28,18 +28,23 @@ Uma solution pode ter vários `.lel` (um por domínio). Os links valem só dentr
 
 ## O editor
 
-- **Esquerda:** lista dos símbolos em ordem alfabética, com busca por nome ou sinônimo.
-- **Direita:** nome, tipo, sinônimos, noções e impactos do símbolo selecionado.
-- **Rodapé:** "Referenciado por", com os símbolos que citam o atual.
+- **Esquerda:** busca por nome ou sinônimo, lista dos símbolos em ordem alfabética e o
+  botão **Novo símbolo**.
+- **Direita:** o nome do símbolo como título (clique nele para editar), o tipo, os sinônimos
+  como etiquetas e um cartão para cada noção e cada impacto.
+- **Rodapé:** "Referenciado por", com uma etiqueta clicável para cada símbolo que cita o atual.
+
+As cores vêm do tema do Visual Studio: a tela acompanha o claro e o escuro.
 
 | Para | Faça |
 |---|---|
-| Criar símbolo | botão **+ Símbolo** |
-| Adicionar noção ou impacto | botão **+** ao lado do título; o **×** remove |
-| Adicionar sinônimo | digite na caixa de sinônimo e aperte Enter, clique no **+** ou saia da caixa: o texto vira uma etiqueta; o **×** da etiqueta remove |
+| Criar símbolo | botão **Novo símbolo**, embaixo da lista |
+| Adicionar noção ou impacto | **+ Adicionar noção** / **+ Adicionar impacto**, à direita do título da seção |
+| Remover noção ou impacto | o **×** no canto do cartão (aparece com o mouse em cima ou com o cursor na caixa) |
+| Adicionar sinônimo | digite na caixa "+ adicionar sinônimo" e aperte Enter ou saia da caixa: o texto vira uma etiqueta; o **×** da etiqueta remove |
 | Abrir o símbolo citado num texto | **Ctrl+clique** no trecho sublinhado |
 | Voltar / avançar na navegação | **Alt+←** / **Alt+→** |
-| Excluir símbolo | botão **Excluir símbolo** ou tecla Delete na lista |
+| Excluir símbolo | **Excluir símbolo**, no alto à direita, ou tecla Delete na lista |
 | Salvar | Ctrl+S, como qualquer arquivo |
 
 Nada vai para o disco antes do Ctrl+S. Fechar a aba sem salvar descarta tudo, inclusive

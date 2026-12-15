@@ -4,49 +4,220 @@
              xmlns:local="clr-namespace:Maxsys.VisualLEL.Editor"
              x:Name="Root"
              Background="{DynamicResource {x:Static local:ThemeKeys.Window}}"
-             Foreground="{DynamicResource {x:Static local:ThemeKeys.WindowText}}">
+             Foreground="{DynamicResource {x:Static local:ThemeKeys.WindowText}}"
+             TextElement.FontFamily="{DynamicResource {x:Static local:ThemeKeys.EnvironmentFontFamily}}"
+             TextElement.FontSize="{DynamicResource {x:Static local:ThemeKeys.EnvironmentFontSize}}">
 
+    <!--
+      Todas as cores vêm do tema do Visual Studio (ThemeKeys), então a tela acompanha o tema
+      claro e o escuro. Os estilos abaixo só definem forma: cantos, espaçamento e o que muda
+      com o mouse em cima ou com o foco.
+    -->
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
 
-        <!-- Botão pequeno sem moldura, usado nos "×" e "+" ao lado dos itens. -->
-        <Style x:Key="SmallButton" TargetType="Button">
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Foreground" Value="{DynamicResource {x:Static local:ThemeKeys.WindowText}}" />
-            <Setter Property="Padding" Value="6,0" />
-            <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="VerticalAlignment" Value="Top" />
+        <!-- ===== Textos ===== -->
+
+        <!-- Rótulo de seção: pequeno, em maiúsculas, discreto. -->
+        <Style x:Key="SectionLabel" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource {x:Static local:ThemeKeys.GrayText}}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
 
-        <!-- Botão com cara de link (rodapé "Referenciado por"). -->
-        <Style x:Key="LinkButton" TargetType="Button">
-            <Setter Property="Foreground" Value="{DynamicResource {x:Static local:ThemeKeys.LinkBrush}}" />
+        <!-- Explicação curta ao lado do rótulo e textos de "nada aqui ainda". -->
+        <Style x:Key="HintText" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource {x:Static local:ThemeKeys.GrayText}}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+
+        <!-- ===== Botões ===== -->
+
+        <!-- Botão sem moldura: só ganha fundo com o mouse em cima. Usado na barra e nos "+ Adicionar". -->
+        <Style x:Key="FlatButton" TargetType="Button">
+            <Setter Property="Foreground" Value="{DynamicResource {x:Static local:ThemeKeys.WindowText}}" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="10,5" />
             <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="Margin" Value="0,0,10,0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <TextBlock Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}" TextDecorations="Underline" />
+                        <Border x:Name="Frame" CornerRadius="4" SnapsToDevicePixels="True"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Frame" Property="Background"
+                                        Value="{DynamicResource {x:Static local:ThemeKeys.HoverBackground}}" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Frame" Property="BorderBrush"
+                                        Value="{DynamicResource {x:Static local:ThemeKeys.FocusBorder}}" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.4" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
         </Style>
 
-        <Style x:Key="SectionTitle" TargetType="TextBlock">
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="VerticalAlignment" Value="Center" />
+        <!-- O mesmo botão, com contorno: para a ação principal de uma área ("Novo símbolo"). -->
+        <Style x:Key="OutlineButton" TargetType="Button" BasedOn="{StaticResource FlatButton}">
+            <Setter Property="BorderBrush" Value="{DynamicResource {x:Static local:ThemeKeys.InputBorder}}" />
+            <Setter Property="Padding" Value="12,6" />
         </Style>
 
-        <!-- Uma noção ou um impacto: a caixa de texto com links e o "×" para remover. -->
+        <!-- Botão quadradinho de um caractere só: setas de voltar/avançar e os "×". -->
+        <Style x:Key="IconButton" TargetType="Button" BasedOn="{StaticResource FlatButton}">
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Width" Value="26" />
+            <Setter Property="Height" Value="26" />
+            <Setter Property="FontSize" Value="14" />
+        </Style>
+
+        <!-- Etiqueta clicável de "Referenciado por": contorno arredondado e texto na cor de link. -->
+        <Style x:Key="LinkChip" TargetType="Button" BasedOn="{StaticResource FlatButton}">
+            <Setter Property="Foreground" Value="{DynamicResource {x:Static local:ThemeKeys.LinkBrush}}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource {x:Static local:ThemeKeys.InputBorder}}" />
+            <Setter Property="Padding" Value="10,2" />
+            <Setter Property="Margin" Value="0,2,6,2" />
+        </Style>
+
+        <!-- ===== Caixas de texto ===== -->
+
+        <!--
+          Caixa de texto de cantos arredondados. O texto de dica (placeholder) vem da
+          propriedade Tag e aparece enquanto a caixa está vazia.
+        -->
+        <Style x:Key="InputBox" TargetType="TextBox">
+            <Setter Property="Foreground" Value="{DynamicResource {x:Static local:ThemeKeys.InputText}}" />
+            <Setter Property="CaretBrush" Value="{DynamicResource {x:Static local:ThemeKeys.InputText}}" />
+            <Setter Property="Background" Value="{DynamicResource {x:Static local:ThemeKeys.InputBackground}}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource {x:Static local:ThemeKeys.InputBorder}}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="7,5" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Border x:Name="Frame" CornerRadius="4" SnapsToDevicePixels="True"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}">
+                            <Grid Margin="{TemplateBinding Padding}">
+                                <TextBlock x:Name="Placeholder" Text="{TemplateBinding Tag}" Margin="2,0"
+                                           IsHitTestVisible="False" Visibility="Collapsed"
+                                           Foreground="{DynamicResource {x:Static local:ThemeKeys.GrayText}}" />
+                                <ScrollViewer x:Name="PART_ContentHost" />
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="Text" Value="">
+                                <Setter TargetName="Placeholder" Property="Visibility" Value="Visible" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Frame" Property="BorderBrush"
+                                        Value="{DynamicResource {x:Static local:ThemeKeys.FocusBorder}}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!--
+          Nome do símbolo: é o título do formulário. Letra grande, sem moldura; só uma linha
+          embaixo, que aparece com o mouse em cima e acende com o foco.
+        -->
+        <Style x:Key="TitleBox" TargetType="TextBox">
+            <Setter Property="Foreground" Value="{DynamicResource {x:Static local:ThemeKeys.WindowText}}" />
+            <Setter Property="CaretBrush" Value="{DynamicResource {x:Static local:ThemeKeys.WindowText}}" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="FontSize" Value="22" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Border x:Name="Frame" Background="Transparent" BorderBrush="Transparent"
+                                BorderThickness="0,0,0,2" Padding="0,2,0,3" SnapsToDevicePixels="True">
+                            <ScrollViewer x:Name="PART_ContentHost" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Frame" Property="BorderBrush"
+                                        Value="{DynamicResource {x:Static local:ThemeKeys.InputBorder}}" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Frame" Property="BorderBrush"
+                                        Value="{DynamicResource {x:Static local:ThemeKeys.FocusBorder}}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Cartão de uma noção ou impacto: caixa maior, com folga à direita para o "×". -->
+        <Style x:Key="DescriptionBox" TargetType="TextBox" BasedOn="{StaticResource InputBox}">
+            <Setter Property="Padding" Value="10,8,30,8" />
+            <Setter Property="MinHeight" Value="40" />
+        </Style>
+
+        <!-- ===== Lista de símbolos ===== -->
+
+        <Style x:Key="SymbolListItem" TargetType="ListBoxItem">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="Frame" CornerRadius="4" Margin="6,1" Padding="10,6"
+                                Background="Transparent" SnapsToDevicePixels="True">
+                            <ContentPresenter />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Frame" Property="Background"
+                                        Value="{DynamicResource {x:Static local:ThemeKeys.HoverBackground}}" />
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Frame" Property="Background"
+                                        Value="{DynamicResource {x:Static local:ThemeKeys.SelectionBackground}}" />
+                                <Setter TargetName="Frame" Property="TextElement.Foreground"
+                                        Value="{DynamicResource {x:Static local:ThemeKeys.SelectionText}}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- ===== Noção / impacto ===== -->
+
+        <!-- A caixa de texto com links e o "×", que só aparece com o mouse em cima ou com o foco na caixa. -->
         <DataTemplate x:Key="DescriptionTemplate" DataType="{x:Type local:DescriptionViewModel}">
-            <DockPanel Margin="0,0,0,6">
-                <Button DockPanel.Dock="Right" Content="×" ToolTip="Remover"
-                        Style="{StaticResource SmallButton}" Command="{Binding RemoveCommand}" />
-                <local:LinkTextBox Source="{Binding}" MinHeight="40" Padding="3"
-                                   Style="{DynamicResource {x:Static local:ThemeKeys.TextBoxStyle}}"
+            <Grid x:Name="Card" Margin="0,0,0,8" Background="Transparent">
+                <local:LinkTextBox Source="{Binding}" Style="{StaticResource DescriptionBox}"
                                    ToolTip="Ctrl+clique num trecho sublinhado abre o símbolo citado" />
-            </DockPanel>
+                <Button x:Name="Remove" Content="×" ToolTip="Remover" Style="{StaticResource IconButton}"
+                        HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,5,4,0" Opacity="0"
+                        Focusable="False" Command="{Binding RemoveCommand}" />
+            </Grid>
+            <DataTemplate.Triggers>
+                <Trigger SourceName="Card" Property="IsMouseOver" Value="True">
+                    <Setter TargetName="Remove" Property="Opacity" Value="1" />
+                </Trigger>
+                <Trigger SourceName="Card" Property="IsKeyboardFocusWithin" Value="True">
+                    <Setter TargetName="Remove" Property="Opacity" Value="1" />
+                </Trigger>
+            </DataTemplate.Triggers>
         </DataTemplate>
     </UserControl.Resources>
 
@@ -57,93 +228,133 @@
 
     <!-- AdornerDecorator: garante a camada onde os sublinhados dos links são desenhados. -->
     <AdornerDecorator>
-        <DockPanel>
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="250" MinWidth="160" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
 
-            <!-- Barra de cima -->
-            <DockPanel DockPanel.Dock="Top" Margin="6" LastChildFill="False">
-                <Button DockPanel.Dock="Left" Content="+ Símbolo" Margin="0,0,6,0"
-                        Style="{DynamicResource {x:Static local:ThemeKeys.ButtonStyle}}"
-                        Command="{Binding AddSymbolCommand}" />
-                <Button DockPanel.Dock="Left" Content="Validar" Margin="0,0,12,0"
-                        Style="{DynamicResource {x:Static local:ThemeKeys.ButtonStyle}}"
-                        Command="{Binding ValidateCommand}" />
-                <Button DockPanel.Dock="Left" Content="←" ToolTip="Voltar (Alt+←)" FontSize="14"
-                        Style="{StaticResource SmallButton}" VerticalAlignment="Center"
-                        Command="{Binding GoBackCommand}" />
-                <Button DockPanel.Dock="Left" Content="→" ToolTip="Avançar (Alt+→)" FontSize="14"
-                        Style="{StaticResource SmallButton}" VerticalAlignment="Center"
-                        Command="{Binding GoForwardCommand}" />
+            <!-- ================= Esquerda: busca, lista e "Novo símbolo" ================= -->
+            <Border Grid.Column="0" BorderThickness="0,0,1,0"
+                    Background="{DynamicResource {x:Static local:ThemeKeys.PanelBackground}}"
+                    BorderBrush="{DynamicResource {x:Static local:ThemeKeys.Separator}}">
+                <DockPanel>
+                    <TextBox DockPanel.Dock="Top" Margin="10,10,10,8" Style="{StaticResource InputBox}"
+                             Tag="Buscar símbolo…"
+                             Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                             ToolTip="Filtra por nome ou sinônimo" />
 
-                <TextBox DockPanel.Dock="Right" Width="180"
-                         Style="{DynamicResource {x:Static local:ThemeKeys.TextBoxStyle}}"
-                         Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
-                         ToolTip="Filtra por nome ou sinônimo" />
-                <TextBlock DockPanel.Dock="Right" Text="buscar:" VerticalAlignment="Center" Margin="0,0,6,0" />
-            </DockPanel>
+                    <Button DockPanel.Dock="Bottom" Content="+  Novo símbolo" Margin="10,8,10,10"
+                            Style="{StaticResource OutlineButton}" VerticalAlignment="Stretch"
+                            Command="{Binding AddSymbolCommand}" />
 
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="220" MinWidth="120" />
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
+                    <ListBox Background="Transparent" BorderThickness="0"
+                             Foreground="{DynamicResource {x:Static local:ThemeKeys.WindowText}}"
+                             ItemContainerStyle="{StaticResource SymbolListItem}"
+                             ItemsSource="{Binding Symbols}"
+                             SelectedItem="{Binding SelectedSymbol, Mode=TwoWay}">
+                        <ListBox.Template>
+                            <ControlTemplate TargetType="ListBox">
+                                <ScrollViewer Focusable="False" HorizontalScrollBarVisibility="Disabled"
+                                              VerticalScrollBarVisibility="Auto"
+                                              Style="{DynamicResource {x:Static local:ThemeKeys.ScrollViewerStyle}}">
+                                    <ItemsPresenter />
+                                </ScrollViewer>
+                            </ControlTemplate>
+                        </ListBox.Template>
+                        <ListBox.InputBindings>
+                            <KeyBinding Key="Delete" Command="{Binding DeleteSymbolCommand}" />
+                        </ListBox.InputBindings>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate DataType="{x:Type local:SymbolViewModel}">
+                                <DockPanel>
+                                    <!-- ⚠ (erro ou aviso) ou ⓘ (só informação) da última validação. -->
+                                    <TextBlock DockPanel.Dock="Right" Text="{Binding IssueMarker}" Margin="8,0,0,0"
+                                               ToolTip="{Binding IssueSummary}"
+                                               Visibility="{Binding HasIssues, Converter={StaticResource BoolToVisibility}}" />
+                                    <TextBlock Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis" />
+                                </DockPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </DockPanel>
+            </Border>
 
-                <!-- Lista de símbolos -->
-                <ListBox Grid.Column="0" Margin="6,0,0,6"
-                         Background="Transparent" BorderThickness="0"
-                         Foreground="{DynamicResource {x:Static local:ThemeKeys.WindowText}}"
-                         ItemsSource="{Binding Symbols}"
-                         SelectedItem="{Binding SelectedSymbol, Mode=TwoWay}">
-                    <ListBox.InputBindings>
-                        <KeyBinding Key="Delete" Command="{Binding DeleteSymbolCommand}" />
-                    </ListBox.InputBindings>
-                    <ListBox.ItemTemplate>
-                        <DataTemplate DataType="{x:Type local:SymbolViewModel}">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="{Binding DisplayName}" />
-                                <TextBlock Text="{Binding IssueMarker, StringFormat='  {0}'}" ToolTip="{Binding IssueSummary}"
-                                           Visibility="{Binding HasIssues, Converter={StaticResource BoolToVisibility}}" />
-                            </StackPanel>
-                        </DataTemplate>
-                    </ListBox.ItemTemplate>
-                </ListBox>
+            <GridSplitter Grid.Column="1" Width="5" HorizontalAlignment="Center" VerticalAlignment="Stretch"
+                          Background="Transparent" />
 
-                <GridSplitter Grid.Column="1" Width="5" HorizontalAlignment="Center" VerticalAlignment="Stretch"
-                              Background="Transparent" />
+            <!-- ================= Direita: barra, formulário e rodapé ================= -->
+            <Grid Grid.Column="2">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
 
-                <!-- Lado direito -->
-                <Grid Grid.Column="2">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="*" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
+                <!-- Barra: navegação à esquerda, ações à direita. -->
+                <DockPanel Grid.Row="0" Margin="20,8,20,4" LastChildFill="False">
+                    <Button DockPanel.Dock="Left" Content="←" ToolTip="Voltar (Alt+←)"
+                            Style="{StaticResource IconButton}" Command="{Binding GoBackCommand}" />
+                    <Button DockPanel.Dock="Left" Content="→" ToolTip="Avançar (Alt+→)"
+                            Style="{StaticResource IconButton}" Command="{Binding GoForwardCommand}" />
 
-                    <TextBlock Grid.Row="0" Text="Selecione ou crie um símbolo." Margin="12"
-                               Foreground="{DynamicResource {x:Static local:ThemeKeys.GrayText}}"
-                               Visibility="{Binding HasNoSelection, Converter={StaticResource BoolToVisibility}}" />
+                    <Button DockPanel.Dock="Right" Content="Excluir símbolo" Style="{StaticResource FlatButton}"
+                            Visibility="{Binding HasSelection, Converter={StaticResource BoolToVisibility}}"
+                            Command="{Binding DeleteSymbolCommand}" />
+                    <Button DockPanel.Dock="Right" Content="Validar" Style="{StaticResource FlatButton}"
+                            ToolTip="Confere o léxico e mostra os problemas na Error List"
+                            Command="{Binding ValidateCommand}" />
+                </DockPanel>
 
-                    <!-- Formulário do símbolo selecionado -->
-                    <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
-                                  Visibility="{Binding HasSelection, Converter={StaticResource BoolToVisibility}}">
-                        <StackPanel Margin="12,0,12,12" DataContext="{Binding SelectedSymbol}">
+                <!-- Nenhum símbolo selecionado. -->
+                <StackPanel Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Center"
+                            Visibility="{Binding HasNoSelection, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Text="Nenhum símbolo selecionado" FontSize="16" HorizontalAlignment="Center" />
+                    <TextBlock Text="Escolha um símbolo na lista ou crie um novo." Margin="0,6,0,0"
+                               Style="{StaticResource HintText}" HorizontalAlignment="Center" />
+                </StackPanel>
 
-                            <DockPanel Margin="0,0,0,10">
-                                <ComboBox DockPanel.Dock="Right" Width="150" Margin="6,0,0,0"
+                <!-- Formulário do símbolo selecionado -->
+                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                              Style="{DynamicResource {x:Static local:ThemeKeys.ScrollViewerStyle}}"
+                              Visibility="{Binding HasSelection, Converter={StaticResource BoolToVisibility}}">
+                    <!--
+                      A coluna "*" com MaxWidth faz o formulário ocupar a largura disponível até um
+                      limite e ficar encostado à esquerda; numa aba muito larga as linhas de texto
+                      não ficam compridas demais para ler.
+                    -->
+                    <Grid Margin="26,6,26,24">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" MaxWidth="820" />
+                            <ColumnDefinition Width="0" />
+                        </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" DataContext="{Binding SelectedSymbol}">
+
+                        <!-- Nome (título) e tipo -->
+                        <DockPanel Margin="0,0,0,22">
+                            <StackPanel DockPanel.Dock="Right" Margin="24,0,0,0" VerticalAlignment="Bottom">
+                                <TextBlock Text="TIPO" Style="{StaticResource SectionLabel}" Margin="0,0,0,4" />
+                                <ComboBox Width="160"
                                           Style="{DynamicResource {x:Static local:ThemeKeys.ComboBoxStyle}}"
                                           ItemsSource="{x:Static local:SymbolViewModel.TypeOptions}"
                                           DisplayMemberPath="Label" SelectedValuePath="Value"
                                           SelectedValue="{Binding Type, Mode=TwoWay}" />
-                                <TextBlock DockPanel.Dock="Right" Text="Tipo:" VerticalAlignment="Center" Margin="12,0,0,0" />
-                                <TextBlock DockPanel.Dock="Left" Text="Nome:" VerticalAlignment="Center" Margin="0,0,6,0" />
-                                <!-- LostFocus: o nome só é confirmado ao sair da caixa (ou com Enter, ver o code-behind). -->
-                                <TextBox x:Name="NameBox" FontWeight="SemiBold"
-                                         Style="{DynamicResource {x:Static local:ThemeKeys.TextBoxStyle}}"
-                                         Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
-                                         KeyDown="OnNameBoxKeyDown" TextChanged="OnNameBoxTextChanged" />
-                            </DockPanel>
+                            </StackPanel>
+                            <!-- LostFocus: o nome só é confirmado ao sair da caixa (ou com Enter, ver o code-behind). -->
+                            <TextBox x:Name="NameBox" Style="{StaticResource TitleBox}" VerticalAlignment="Bottom"
+                                     ToolTip="Nome do símbolo. Enter ou sair da caixa confirma."
+                                     Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                                     KeyDown="OnNameBoxKeyDown" TextChanged="OnNameBoxTextChanged" />
+                        </DockPanel>
 
-                            <TextBlock Text="Sinônimos" Style="{StaticResource SectionTitle}" Margin="0,0,0,4" />
-                            <ItemsControl ItemsSource="{Binding Synonyms}">
+                        <!-- Sinônimos: as etiquetas e, no fim da fila, a caixa para digitar mais um. -->
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                            <TextBlock Text="SINÔNIMOS" Style="{StaticResource SectionLabel}" />
+                            <TextBlock Text="  outras formas de escrever (plural, flexão)" Style="{StaticResource HintText}" />
+                        </StackPanel>
+                        <WrapPanel Margin="0,0,0,22">
+                            <ItemsControl ItemsSource="{Binding Synonyms}" Focusable="False">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate>
                                         <WrapPanel />
@@ -151,12 +362,13 @@
                                 </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Border BorderThickness="1" CornerRadius="3" Margin="0,0,6,4" Padding="6,1,0,1"
-                                                BorderBrush="{DynamicResource {x:Static local:ThemeKeys.GrayText}}">
+                                        <Border BorderThickness="1" CornerRadius="12" Margin="0,2,6,2" Padding="11,0,2,0"
+                                                Background="{DynamicResource {x:Static local:ThemeKeys.InputBackground}}"
+                                                BorderBrush="{DynamicResource {x:Static local:ThemeKeys.InputBorder}}">
                                             <StackPanel Orientation="Horizontal">
                                                 <TextBlock Text="{Binding}" VerticalAlignment="Center" />
                                                 <Button Content="×" ToolTip="Remover sinônimo"
-                                                        Style="{StaticResource SmallButton}" VerticalAlignment="Center"
+                                                        Style="{StaticResource IconButton}" Width="22" Height="22" Margin="3,1,0,1"
                                                         Command="{Binding DataContext.RemoveSynonymCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                                         CommandParameter="{Binding}" />
                                             </StackPanel>
@@ -164,73 +376,92 @@
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
-                            <DockPanel Margin="0,0,0,12" LastChildFill="False">
-                                <!-- O que for digitado aqui vira etiqueta com Enter, com o "+" ou ao sair da caixa (code-behind). -->
-                                <TextBox x:Name="SynonymBox" DockPanel.Dock="Left" Width="220"
-                                         Style="{DynamicResource {x:Static local:ThemeKeys.TextBoxStyle}}"
-                                         Text="{Binding NewSynonymText, UpdateSourceTrigger=PropertyChanged}"
-                                         LostFocus="OnSynonymBoxLostFocus"
-                                         ToolTip="Outra forma de escrever o símbolo (plural, flexão). Enter ou sair da caixa adiciona.">
-                                    <TextBox.InputBindings>
-                                        <KeyBinding Key="Enter" Command="{Binding AddSynonymCommand}" />
-                                    </TextBox.InputBindings>
-                                </TextBox>
-                                <Button DockPanel.Dock="Left" Content="+" ToolTip="Adicionar sinônimo" FontSize="14"
-                                        Style="{StaticResource SmallButton}" VerticalAlignment="Center"
-                                        Command="{Binding AddSynonymCommand}" />
-                            </DockPanel>
+                            <!-- O que for digitado aqui vira etiqueta com Enter ou ao sair da caixa (code-behind). -->
+                            <TextBox x:Name="SynonymBox" Width="190" Margin="0,2,0,2" Padding="9,3"
+                                     Style="{StaticResource InputBox}" Tag="+ adicionar sinônimo"
+                                     Text="{Binding NewSynonymText, UpdateSourceTrigger=PropertyChanged}"
+                                     LostFocus="OnSynonymBoxLostFocus"
+                                     ToolTip="Digite e aperte Enter (ou saia da caixa) para adicionar.">
+                                <TextBox.InputBindings>
+                                    <KeyBinding Key="Enter" Command="{Binding AddSynonymCommand}" />
+                                </TextBox.InputBindings>
+                            </TextBox>
+                        </WrapPanel>
 
-                            <DockPanel Margin="0,0,0,4" LastChildFill="False">
-                                <TextBlock DockPanel.Dock="Left" Text="Noções" Style="{StaticResource SectionTitle}" />
-                                <Button DockPanel.Dock="Left" Content="+" ToolTip="Adicionar noção" FontSize="14"
-                                        Style="{StaticResource SmallButton}" VerticalAlignment="Center"
-                                        Command="{Binding AddNotionCommand}" />
-                            </DockPanel>
-                            <ItemsControl ItemsSource="{Binding Notions}" ItemTemplate="{StaticResource DescriptionTemplate}"
-                                          Margin="0,0,0,8" />
-
-                            <DockPanel Margin="0,0,0,4" LastChildFill="False">
-                                <TextBlock DockPanel.Dock="Left" Text="Impactos" Style="{StaticResource SectionTitle}" />
-                                <Button DockPanel.Dock="Left" Content="+" ToolTip="Adicionar impacto" FontSize="14"
-                                        Style="{StaticResource SmallButton}" VerticalAlignment="Center"
-                                        Command="{Binding AddImpactCommand}" />
-                            </DockPanel>
-                            <ItemsControl ItemsSource="{Binding Impacts}" ItemTemplate="{StaticResource DescriptionTemplate}"
-                                          Margin="0,0,0,12" />
-
-                            <Button Content="Excluir símbolo" HorizontalAlignment="Left"
-                                    Style="{DynamicResource {x:Static local:ThemeKeys.ButtonStyle}}"
-                                    Command="{Binding DataContext.DeleteSymbolCommand, ElementName=Root}" />
-                        </StackPanel>
-                    </ScrollViewer>
-
-                    <!-- Rodapé: quem cita o símbolo selecionado -->
-                    <Border Grid.Row="1" BorderThickness="0,1,0,0" Padding="12,6"
-                            BorderBrush="{DynamicResource {x:Static local:ThemeKeys.GrayText}}"
-                            Visibility="{Binding HasSelection, Converter={StaticResource BoolToVisibility}}">
-                        <DockPanel>
-                            <TextBlock DockPanel.Dock="Left" Text="Referenciado por: " />
-                            <TextBlock DockPanel.Dock="Left" Text="ninguém"
-                                       Foreground="{DynamicResource {x:Static local:ThemeKeys.GrayText}}"
-                                       Visibility="{Binding IsReferencedByNobody, Converter={StaticResource BoolToVisibility}}" />
-                            <ItemsControl ItemsSource="{Binding ReferencedBy}">
-                                <ItemsControl.ItemsPanel>
-                                    <ItemsPanelTemplate>
-                                        <WrapPanel />
-                                    </ItemsPanelTemplate>
-                                </ItemsControl.ItemsPanel>
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate DataType="{x:Type local:SymbolViewModel}">
-                                        <Button Content="{Binding DisplayName}" Style="{StaticResource LinkButton}"
-                                                Command="{Binding DataContext.NavigateCommand, ElementName=Root}"
-                                                CommandParameter="{Binding}" />
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
+                        <!-- Noções -->
+                        <DockPanel Margin="0,0,0,6" LastChildFill="False">
+                            <TextBlock DockPanel.Dock="Left" Text="NOÇÕES" Style="{StaticResource SectionLabel}" />
+                            <TextBlock DockPanel.Dock="Left" Text="  o que o símbolo é" Style="{StaticResource HintText}" />
+                            <Button DockPanel.Dock="Right" Content="+  Adicionar noção" Style="{StaticResource FlatButton}"
+                                    Command="{Binding AddNotionCommand}" />
                         </DockPanel>
-                    </Border>
-                </Grid>
+                        <TextBlock Text="Nenhuma noção ainda." Margin="0,0,0,8">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource HintText}">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Notions.Count}" Value="0">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        <ItemsControl ItemsSource="{Binding Notions}" ItemTemplate="{StaticResource DescriptionTemplate}"
+                                      Margin="0,0,0,14" Focusable="False" />
+
+                        <!-- Impactos -->
+                        <DockPanel Margin="0,0,0,6" LastChildFill="False">
+                            <TextBlock DockPanel.Dock="Left" Text="IMPACTOS" Style="{StaticResource SectionLabel}" />
+                            <TextBlock DockPanel.Dock="Left" Text="  o que ele provoca" Style="{StaticResource HintText}" />
+                            <Button DockPanel.Dock="Right" Content="+  Adicionar impacto" Style="{StaticResource FlatButton}"
+                                    Command="{Binding AddImpactCommand}" />
+                        </DockPanel>
+                        <TextBlock Text="Nenhum impacto ainda." Margin="0,0,0,8">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource HintText}">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Impacts.Count}" Value="0">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        <ItemsControl ItemsSource="{Binding Impacts}" ItemTemplate="{StaticResource DescriptionTemplate}"
+                                      Focusable="False" />
+                    </StackPanel>
+                    </Grid>
+                </ScrollViewer>
+
+                <!-- Rodapé: quem cita o símbolo selecionado -->
+                <Border Grid.Row="2" BorderThickness="0,1,0,0" Padding="26,8"
+                        BorderBrush="{DynamicResource {x:Static local:ThemeKeys.Separator}}"
+                        Visibility="{Binding HasSelection, Converter={StaticResource BoolToVisibility}}">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Left" Text="REFERENCIADO POR" Margin="0,0,12,0"
+                                   Style="{StaticResource SectionLabel}" />
+                        <TextBlock DockPanel.Dock="Left" Text="ninguém" Style="{StaticResource HintText}"
+                                   Visibility="{Binding IsReferencedByNobody, Converter={StaticResource BoolToVisibility}}" />
+                        <ItemsControl ItemsSource="{Binding ReferencedBy}" Focusable="False">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type local:SymbolViewModel}">
+                                    <Button Content="{Binding DisplayName}" Style="{StaticResource LinkChip}"
+                                            ToolTip="Abrir este símbolo"
+                                            Command="{Binding DataContext.NavigateCommand, ElementName=Root}"
+                                            CommandParameter="{Binding}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </DockPanel>
+                </Border>
             </Grid>
-        </DockPanel>
+        </Grid>
     </AdornerDecorator>
 </UserControl>
