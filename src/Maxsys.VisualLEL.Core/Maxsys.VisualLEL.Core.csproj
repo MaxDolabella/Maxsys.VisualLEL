@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <RootNamespace>Maxsys.VisualLEL</RootNamespace>
+    <!--
+      Esta biblioteca NÃO referencia nada do Visual Studio de propósito:
+      é a parte testável (modelo do léxico, arquivo .lel, localizador de links,
+      validação e operações de edição). O projeto VSIX
+      consome esta lib; os testes rodam com `dotnet test` sem abrir o VS.
+    -->
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Newtonsoft em vez de System.Text.Json: o VS já carrega o Newtonsoft no processo, zero conflito de versão. -->
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Maxsys.VisualLEL.Core.Tests" />
+  </ItemGroup>
+
+</Project>

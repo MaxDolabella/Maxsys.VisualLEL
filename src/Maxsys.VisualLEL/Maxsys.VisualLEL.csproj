@@ -1,0 +1,71 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!--
+      Projeto VSIX no formato SDK-style, igual ao template "VSIX Project" do
+      Visual Studio 2026 (18.x). O VS ainda roda em .NET Framework, por isso net472.
+      Compila com o MSBuild do VS (não com `dotnet build`): o VSSDK precisa do
+      MSBuild completo para compilar o .vsct e empacotar o .vsix.
+    -->
+    <TargetFramework>net472</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Maxsys.VisualLEL</RootNamespace>
+    <AssemblyName>Maxsys.VisualLEL</AssemblyName>
+
+    <!-- VSIX settings (mesmos do template oficial) -->
+    <VSSDKBuildToolsAutoSetup>true</VSSDKBuildToolsAutoSetup>
+    <GeneratePkgDefFile>true</GeneratePkgDefFile>
+    <DeployExtension Condition="'$(Configuration)' == 'Debug'">true</DeployExtension>
+
+    <!-- F5 abre a instância experimental do VS (sandbox separada da instalação normal). -->
+    <StartAction>Program</StartAction>
+    <StartProgram>$(DevEnvDir)devenv.exe</StartProgram>
+    <StartArguments>/rootsuffix Exp</StartArguments>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectCapability Include="CreateVsixContainer" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.VisualStudio.SDK" Version="17.14.40265" ExcludeAssets="runtime" />
+    <PackageReference Include="Microsoft.VSSDK.BuildTools" Version="18.12.1606" />
+    <!--
+      O Newtonsoft.Json já vem dentro do Visual Studio. ExcludeAssets=runtime
+      impede de copiar (e empacotar no .vsix) uma segunda cópia que brigaria
+      com a do VS.
+    -->
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" ExcludeAssets="runtime" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- IMenuCommandService / MenuCommandService (System.ComponentModel.Design) vivem no System.Design do .NET Framework. -->
+    <Reference Include="System.Design" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!--
+      Compila o .vsct (tabela de menus e comandos) e o embute na DLL com o nome
+      "Menus.ctmenu", que é o que o [ProvideMenuResource] do pacote manda o VS procurar.
+      Sem este item o projeto compila normalmente, mas nenhum comando aparece no VS.
+    -->
+    <VSCTCompile Include="VisualLelPackage.vsct">
+      <ResourceName>Menus.ctmenu</ResourceName>
+    </VSCTCompile>
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Textos numerados do pacote (nome do editor). MergeWithCTO junta este recurso ao dos menus (.vsct). -->
+    <EmbeddedResource Update="VSPackage.resx">
+      <MergeWithCTO>true</MergeWithCTO>
+      <ManifestResourceName>VSPackage</ManifestResourceName>
+    </EmbeddedResource>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Maxsys.VisualLEL.Core\Maxsys.VisualLEL.Core.csproj" />
+  </ItemGroup>
+
+</Project>

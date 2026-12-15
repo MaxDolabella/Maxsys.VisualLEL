@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<CommandTable xmlns="http://schemas.microsoft.com/VisualStudio/2005-10-18/CommandTable" xmlns:xs="http://www.w3.org/2001/XMLSchema">
+  <!--
+    Tabela de comandos da extensão. Os ids e GUIDs daqui precisam bater com
+    PackageIds.cs e PackageGuids.cs.
+  -->
+  <Extern href="stdidcmd.h" />
+  <Extern href="vsshlids.h" />
+
+  <Commands package="guidPackage">
+    <Groups>
+      <!-- Sem <Parent>: este grupo é pendurado nos submenus "Adicionar" pelos <CommandPlacement> lá embaixo. -->
+      <Group guid="guidCommandSet" id="AddLexiconGroup" priority="0x0600" />
+
+      <!-- Menu de contexto de um arquivo no Solution Explorer. -->
+      <Group guid="guidCommandSet" id="ValidateLexiconGroup" priority="0x0600">
+        <Parent guid="guidSHLMainMenu" id="IDM_VS_CTXT_ITEMNODE" />
+      </Group>
+    </Groups>
+
+    <Buttons>
+      <Button guid="guidCommandSet" id="AddLexiconCommand" priority="0x0100" type="Button">
+        <Parent guid="guidCommandSet" id="AddLexiconGroup" />
+        <Strings>
+          <ButtonText>Léxico (LEL)…</ButtonText>
+          <CommandName>Adicionar léxico (LEL)</CommandName>
+        </Strings>
+      </Button>
+
+      <!-- Invisível por padrão; o <VisibilityItem> lá embaixo o mostra só para arquivos .lel. -->
+      <Button guid="guidCommandSet" id="ValidateLexiconCommand" priority="0x0100" type="Button">
+        <Parent guid="guidCommandSet" id="ValidateLexiconGroup" />
+        <CommandFlag>DefaultInvisible</CommandFlag>
+        <CommandFlag>DynamicVisibility</CommandFlag>
+        <Strings>
+          <ButtonText>Validar léxico</ButtonText>
+          <CommandName>Validar léxico</CommandName>
+        </Strings>
+      </Button>
+    </Buttons>
+  </Commands>
+
+  <CommandPlacements>
+    <!--
+      O grupo entra no submenu "Adicionar" (o mesmo de "Novo Item…" e "Nova Pasta"), que é
+      onde se procura um comando de criar arquivo. São dois submenus no VS:
+      o de solution e solution folder, e o de projeto e pasta de projeto.
+    -->
+    <CommandPlacement guid="guidCommandSet" id="AddLexiconGroup" priority="0x0600">
+      <Parent guid="guidSHLMainMenu" id="IDM_VS_CSCD_SOLUTION_ADD" />
+    </CommandPlacement>
+    <CommandPlacement guid="guidCommandSet" id="AddLexiconGroup" priority="0x0600">
+      <Parent guid="guidSHLMainMenu" id="IDM_VS_CSCD_PROJECT_ADD" />
+    </CommandPlacement>
+  </CommandPlacements>
+
+  <VisibilityConstraints>
+    <!-- O VS avalia este contexto sozinho, sem precisar carregar o pacote. -->
+    <VisibilityItem guid="guidCommandSet" id="ValidateLexiconCommand" context="guidLelFileSelectedUIContext" />
+  </VisibilityConstraints>
+
+  <Symbols>
+    <GuidSymbol name="guidPackage" value="{ade1d3e3-99de-41ee-8869-b4a65b3b6e6d}" />
+    <GuidSymbol name="guidLelFileSelectedUIContext" value="{bc90f9a0-e0a4-416c-9060-f95046fbf9be}" />
+    <GuidSymbol name="guidCommandSet" value="{f6155ec7-06c4-400e-98a1-4bce3c30734a}">
+      <IDSymbol name="AddLexiconCommand" value="0x0100" />
+      <IDSymbol name="ValidateLexiconCommand" value="0x0101" />
+      <IDSymbol name="AddLexiconGroup" value="0x1000" />
+      <IDSymbol name="ValidateLexiconGroup" value="0x1001" />
+    </GuidSymbol>
+  </Symbols>
+</CommandTable>

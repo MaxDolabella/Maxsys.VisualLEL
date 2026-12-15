@@ -1,0 +1,169 @@
+# Design
+
+O que o produto faz e por quê está em `superpowers/specs/2026-12-15-lal-editor-design.md`.
+Este documento explica **como o código está organizado** para quem vai mantê-lo.
+
+## Estrutura
+
+```
+src/Maxsys.VisualLEL.Core/    netstandard2.0, sem dependência do VS nem do WPF
+  Model/        Lexicon, Symbol, Description, TextSpan, SymbolType
+  Text/         TextNormalizer (ignora maiúsculas e acentos), WordTokenizer (quebra em palavras)
+  Linking/      TermIndex + SymbolLocator (acham os links), UnlinkedSpans (links desfeitos),
+                ReferenceGraph (quem cita quem)
+  Storage/      LexiconSerializer (JSON), LexiconFile (disco)
+  Validation/   LexiconValidator e seus tipos
+  Editing/      LexiconEditor (criar, apagar, renomear), NavigationHistory (voltar/avançar)
+src/Maxsys.VisualLEL/         VSIX, net472
+  VisualLelPackage.cs / .vsct / PackageGuids.cs / PackageIds.cs / VSPackage.resx
+  Editor/       LexiconEditorFactory e LexiconEditorPane (integração com o VS),
+                LexiconEditorControl + view models (tela WPF),
+                LinkTextBox + LinkUnderlineAdorner (caixa de texto com links)
+  Commands/     AddLexiconCommand, ValidateLexiconCommand
+  Dialogs/      NameDialog
+  Services/     ErrorListReporter, SolutionExplorerSelection
+tests/Maxsys.VisualLEL.Core.Tests/   xunit, net8.0
+```
+
+## Por que o Core é separado
+
+A tentativa de 2017 morreu com a lógica presa dentro do designer: não dava para testar sem
+abrir o Visual Studio, então ninguém conseguia consertar. Aqui a regra é: **tudo que dá
+para decidir sem o VS vai no Core e tem teste**. O VSIX só pergunta ao Core e desenha a
+resposta.
+
+Na prática: se um link aparece errado, o bug está no `SymbolLocator` e se reproduz com um
+teste de uma linha em `SymbolLocatorTests`. Não é preciso abrir o VS para investigar.
+
+## Como os links são achados
+
+1. `WordTokenizer` quebra o texto em palavras, guardando a posição de cada uma **no texto
+   original** e uma versão normalizada (sem acento, em maiúsculas) para comparar.
+2. `TermIndex` guarda todos os termos do léxico (nome e sinônimos), também quebrados em
+   palavras normalizadas, agrupados pela **primeira palavra** e ordenados do mais longo
+   para o mais curto.
+3. `SymbolLocator.Locate` anda pelas palavras do texto da esquerda para a direita. Em cada
+   posição, pega os termos que começam com aquela palavra e fica com o primeiro que casa
+   inteiro, que por causa da ordenação é o mais longo. As palavras consumidas são puladas.
+
+Cada termo achado vira um `TermMatch` com um `Kind`:
+
+| Kind | Significado | Vira link? | Conta como referência? |
+|---|---|---|---|
+| `Link` | citação normal | sim | sim |
+| `Self` | o símbolo citando a si mesmo | não | não |
+| `Unlinked` | link que o usuário desfez à mão | não | não |
+
+`Self` e `Unlinked` existem como resultado (em vez de serem simplesmente omitidos) porque
+**consomem as palavras**: "parede de fogo" desfeito não pode se desfazer em links para
+*Parede* e *Fogo*.
+
+## Links desfeitos à mão
+
+É a única informação sobre links que vai para o arquivo. Cada `Description` tem uma lista
+`Unlinked` de trechos `(início, tamanho)`. O localizador marca como `Unlinked` o termo cujo
+trecho coincide **exatamente** com um registro.
+
+Como o registro guarda uma posição, ele precisa acompanhar as edições do texto:
+
+- **Digitação:** a caixa de texto informa cada alteração (onde, quanto saiu, quanto
+  entrou) e `UnlinkedSpans.ApplyEdit` ajusta. Edição antes do trecho desloca o registro;
+  edição que toca o trecho o apaga.
+- **Renomear com troca nos textos:** `LexiconEditor.RenameSymbol` ajusta os registros
+  enquanto substitui.
+- **Registro órfão** (símbolo apagado, palavra alterada): `UnlinkedSpans.Prune` o remove na
+  remarcação seguinte e sempre antes de gravar.
+- **Arquivo editado na mão:** registro que aponta para fora do texto é descartado na
+  leitura; registro que não coincide com um termo é ignorado pelo localizador.
+
+Em todos os casos de dúvida o comportamento é o mesmo: o link volta. Nunca dá erro.
+
+## A caixa de texto com links
+
+A caixa de texto do WPF (`TextBox`) não aceita cor ou sublinhado por trecho. A que aceita
+(`RichTextBox`) trata cada mudança de formatação como uma edição: entra na pilha do Ctrl+Z
+e pode mexer no cursor. Remarcar links a cada tecla num `RichTextBox` é a receita para o
+"cursor pulando" que a spec proíbe.
+
+A solução é um **adorner**: uma camada de desenho que o WPF põe por cima de um controle sem
+alterá-lo. O `LinkTextBox` é um `TextBox` comum, e o `LinkUnderlineAdorner` risca um
+sublinhado na cor de link do tema sob cada `TermMatch` de tipo `Link`, perguntando à caixa
+onde cada caractere está na tela (`GetRectFromCharacterIndex`). Texto, cursor, seleção e
+desfazer continuam 100% nativos.
+
+Consequência assumida: o link é marcado só pelo sublinhado colorido; o texto não muda de cor.
+
+O Ctrl+clique e o menu de contexto fazem o caminho inverso: perguntam à caixa qual
+caractere está sob o mouse (`GetCharacterIndexFromPoint`) e procuram o `TermMatch` que o contém.
+
+A remarcação espera 250 ms depois da última tecla (`RELINK_DELAY_MS`). Nesse intervalo os
+sublinhados somem, porque as posições antigas já não valem.
+
+## Integração com o Visual Studio
+
+**Abrir o arquivo.** Os atributos de `VisualLelPackage` registram: "arquivo `.lel` abre com
+a fábrica `LexiconEditorFactory`". Quando o usuário abre um `.lel`, o VS chama
+`CreateEditorInstance`, que devolve um `LexiconEditorPane`.
+
+**O pane é a tela e o documento.** É um editor de visão única: o mesmo objeto é o conteúdo
+da aba (o controle WPF) e o "documento" para o VS. É pelas interfaces dele que o VS:
+
+| Precisa de | Interface / método |
+|---|---|
+| saber se põe o asterisco na aba | `IVsPersistDocData.IsDocDataDirty` |
+| salvar (Ctrl+S, Salvar como, fechar) | `IVsPersistDocData.SaveDocData` → `IPersistFileFormat.Save` |
+| carregar e recarregar | `LoadDocData`, `ReloadDocData` |
+| avisar que o arquivo mudou no disco | `IVsFileChangeEvents.FilesChanged` |
+
+**Arquivo inválido.** Se o `.lel` não puder ser lido, `LoadDocData` mostra o motivo e
+devolve `E_ABORT`: a aba não abre. O editor nunca fica em branco sobre um arquivo
+problemático, pronto para sobrescrevê-lo.
+
+**Mudança no disco.** O pane compara a data de gravação do arquivo com a da sua última
+leitura ou gravação. Igual: é eco do próprio salvar, ignora. Diferente: recarrega, mas
+pergunta antes se houver alteração não salva.
+
+**Comandos.** Dois, declarados no `.vsct`. "Léxico (LEL)…" está num grupo
+pendurado, por `CommandPlacement`, nos dois submenus "Adicionar" do Solution Explorer (o de
+solution/solution folder e o de projeto/pasta). "Validar léxico" só aparece
+para arquivos `.lel` graças a um *UI context* (uma condição que o próprio VS avalia, no
+caso "o item selecionado termina em .lel"), o que dispensa carregar o pacote só para
+decidir se mostra o comando.
+
+**Error List.** `ErrorListReporter` usa o `ErrorListProvider` do VS. Cada problema vira um
+item ligado ao caminho do `.lel`; os dois cliques abrem o documento, acham o
+`LexiconEditorPane` dentro da aba e selecionam o símbolo.
+
+**Tema.** As cores vêm de recursos do VS (`VsBrushes`, `VsResourceKeys`,
+`EnvironmentColors`) usados como `DynamicResource`, então acompanham a troca de tema. As
+chaves ficam em `ThemeKeys.cs`, em C#, para o compilador conferir que existem.
+
+## Teclado dentro da aba (ponto de atenção)
+
+O VS traduz teclas em comandos globais antes de entregá-las ao conteúdo da aba. Em janelas
+WPF o próprio VS costuma deixar passar a edição de texto (digitar, Backspace, setas,
+Ctrl+C/V/Z), e é com isso que este editor conta: não há código nosso interceptando teclas.
+
+Se o teste manual mostrar alguma tecla que não chega à caixa de texto, o lugar de corrigir é
+o `LexiconEditorPane`: sobrescrever `PreProcessMessage` para repassar ao WPF as mensagens de
+teclado quando o foco está numa caixa de texto. Isso **não** foi feito por precaução porque,
+sem poder testar dentro do VS, um interceptador de teclas errado quebraria a digitação que
+hoje funciona.
+
+## Alternativas descartadas
+
+| Alternativa | Por que não |
+|---|---|
+| DSL Tools / Modeling SDK | Usado em 2017; as caixas só mostram texto puro e o projeto morreu nele. |
+| Canvas com caixas e setas | Custo alto (arrastar, zoom, layout) e, com léxico circular, as setas ficam ilegíveis. Fica para quando esta base estiver madura. |
+| Arquivo de texto com marcações | Obrigaria a editar uma sintaxe na mão. |
+| `RichTextBox` para os links | Formatação entra no Ctrl+Z e mexe no cursor. |
+| Gravar os links no arquivo | Criar um símbolo novo exigiria reescrever todas as descrições; o diff do git ficaria ilegível. |
+| Guardar o link desfeito como "ocorrência nº N da palavra" | Qualquer edição que crie ou remova outra ocorrência antes mudaria o alvo em silêncio. A posição, ajustada a cada edição, não tem esse problema. |
+| System.Text.Json | O VS já carrega o Newtonsoft 13; outro serializador convida conflito de versão. |
+| Community.VisualStudio.Toolkit | Menos uma dependência para quebrar entre versões do VS. |
+
+## Fase 2 (IntelliSense)
+
+Nada foi construído, mas o que ela precisa já existe: `LexiconFile.Load` lê um `.lel` sem
+depender do VS nem do editor aberto, e o arquivo tem `version` para o formato evoluir.
