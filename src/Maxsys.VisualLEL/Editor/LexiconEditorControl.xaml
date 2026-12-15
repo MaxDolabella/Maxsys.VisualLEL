@@ -232,7 +232,10 @@
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="250" MinWidth="160" />
                 <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" MinWidth="320" />
+                <ColumnDefinition Width="Auto" />
+                <!-- A largura desta coluna é trocada pelo botão "Diagrama" (ver o code-behind). -->
+                <ColumnDefinition x:Name="DiagramColumn" Width="380" />
             </Grid.ColumnDefinitions>
 
             <!-- ================= Esquerda: busca, lista e "Novo símbolo" ================= -->
@@ -284,7 +287,7 @@
             <GridSplitter Grid.Column="1" Width="5" HorizontalAlignment="Center" VerticalAlignment="Stretch"
                           Background="Transparent" />
 
-            <!-- ================= Direita: barra, formulário e rodapé ================= -->
+            <!-- ================= Meio: barra, formulário e rodapé ================= -->
             <Grid Grid.Column="2">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
@@ -305,6 +308,9 @@
                             ToolTip="Refaz o caminho depois de um Voltar (Alt+→)"
                             Command="{Binding GoForwardCommand}" />
 
+                    <Button DockPanel.Dock="Right" Content="Diagrama" Style="{StaticResource FlatButton}"
+                            ToolTip="Mostra ou esconde o diagrama à direita"
+                            Click="OnToggleDiagramClick" />
                     <Button DockPanel.Dock="Right" Content="Excluir símbolo" Style="{StaticResource FlatButton}"
                             Visibility="{Binding HasSelection, Converter={StaticResource BoolToVisibility}}"
                             Command="{Binding DeleteSymbolCommand}" />
@@ -468,6 +474,16 @@
                     </DockPanel>
                 </Border>
             </Grid>
+
+            <!-- ================= Direita: diagrama de quem cita e de quem é citado ================= -->
+            <GridSplitter x:Name="DiagramSplitter" Grid.Column="3" Width="5"
+                          HorizontalAlignment="Center" VerticalAlignment="Stretch" Background="Transparent" />
+
+            <Border x:Name="DiagramPanel" Grid.Column="4" BorderThickness="1,0,0,0"
+                    Background="{DynamicResource {x:Static local:ThemeKeys.PanelBackground}}"
+                    BorderBrush="{DynamicResource {x:Static local:ThemeKeys.Separator}}">
+                <local:NeighborhoodDiagram />
+            </Border>
         </Grid>
     </AdornerDecorator>
 </UserControl>

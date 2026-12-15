@@ -33,9 +33,29 @@ pronto para colar numa IA: explica o que é o LEL e o formato do arquivo, e pede
 
 - **Esquerda:** busca por nome ou sinônimo, lista dos símbolos em ordem alfabética e o
   botão **Novo símbolo**.
-- **Direita:** o nome do símbolo como título (clique nele para editar), o tipo, os sinônimos
+- **Meio:** o nome do símbolo como título (clique nele para editar), o tipo, os sinônimos
   como etiquetas e um cartão para cada noção e cada impacto.
 - **Rodapé:** "Referenciado por", com uma etiqueta clicável para cada símbolo que cita o atual.
+- **Direita:** o diagrama do símbolo selecionado (veja abaixo).
+
+### O diagrama
+
+Mostra o símbolo selecionado no centro e, ligados a ele, só os vizinhos diretos:
+
+- **À esquerda ("Citam este"):** os símbolos que citam o selecionado.
+- **À direita ("Este cita"):** os símbolos que o selecionado cita.
+- **As setas** vão sempre de quem cita para quem é citado. Cada lado tem a sua cor.
+- **Citação mútua** (um cita o outro): o vizinho aparece uma vez só, à esquerda, com **seta de
+  duas pontas**.
+- **Clicar num vizinho** abre esse símbolo, que passa a ser o centro. O "Voltar" desfaz.
+- **Parar o mouse sobre um vizinho** mostra a primeira noção dele.
+- Símbolo que não cita e não é citado aparece sozinho, com um aviso.
+
+O diagrama acompanha o que você digita: citar ou deixar de citar um símbolo redesenha as
+ligações na hora, sem salvar. Nada dele vai para o arquivo.
+
+A divisória entre o formulário e o diagrama pode ser arrastada, e o botão **Diagrama**, na
+barra de cima, esconde e mostra a coluna.
 
 As cores vêm do tema do Visual Studio: a tela acompanha o claro e o escuro.
 

@@ -49,6 +49,14 @@ public static class ThemeKeys
     /// <summary>Cor de link do tema: sublinhado dos símbolos citados e etiquetas de "Referenciado por".</summary>
     public static object LinkBrush => EnvironmentColors.ControlLinkTextBrushKey;
 
+    // ----- Diagrama -----
+
+    /// <summary>Cor de quem cita o símbolo selecionado (lado esquerdo do diagrama).</summary>
+    public static object DiagramCitedBy => EnvironmentColors.VizSurfaceGreenMediumBrushKey;
+
+    /// <summary>Cor de quem o símbolo selecionado cita (lado direito do diagrama).</summary>
+    public static object DiagramCites => EnvironmentColors.VizSurfaceGoldMediumBrushKey;
+
     // ----- Estilos e fonte prontos do VS -----
 
     public static object ComboBoxStyle => VsResourceKeys.ComboBoxStyleKey;

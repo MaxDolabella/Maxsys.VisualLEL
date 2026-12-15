@@ -25,7 +25,8 @@ src/Maxsys.VisualLEL/         VSIX, net472
   VisualLelPackage.cs / .vsct / PackageGuids.cs / PackageIds.cs / VSPackage.resx
   Editor/       LexiconEditorFactory e LexiconEditorPane (integração com o VS),
                 LexiconEditorControl + view models (tela WPF),
-                LinkTextBox + LinkUnderlineAdorner (caixa de texto com links)
+                LinkTextBox + LinkUnderlineAdorner (caixa de texto com links),
+                NeighborhoodDiagram + DiagramConnectors (diagrama de quem cita quem)
   Commands/     AddLexiconCommand, ValidateLexiconCommand
   Dialogs/      NameDialog
   Services/     ErrorListReporter, SolutionExplorerSelection
@@ -141,6 +142,23 @@ decidir se mostra o comando.
 **Error List.** `ErrorListReporter` usa o `ErrorListProvider` do VS. Cada problema vira um
 item ligado ao caminho do `.lel`; os dois cliques abrem o documento, acham o
 `LexiconEditorPane` dentro da aba e selecionam o símbolo.
+
+**Diagrama.** Três peças, cada uma com um papel só:
+
+- `SymbolNeighborhood` (Core, com teste): do grafo de referências, separa os vizinhos em
+  "quem cita" e "quem é citado" e resolve a citação mútua. É a única regra do diagrama.
+- `NeighborhoodDiagram` (XAML): três colunas comuns do WPF, vizinhos à esquerda, símbolo no
+  meio, vizinhos à direita. Quem posiciona as caixas é o próprio WPF; não há cálculo de
+  layout no código.
+- `DiagramConnectors`: uma camada por trás das caixas que desenha as linhas com seta.
+
+A ligação entre as duas últimas: depois que o WPF posiciona as caixas (evento
+`LayoutUpdated`), o code-behind do diagrama pergunta onde cada caixa foi parar e entrega os
+pontos para a camada de linhas. Esse evento dispara muito; `SetConnectors` não faz nada
+quando os pontos são os mesmos, e é isso que impede o redesenho em ciclo.
+
+O diagrama é recalculado no mesmo lugar que o rodapé "Referenciado por"
+(`LexiconEditorViewModel.RefreshLinks`), então anda junto com os links enquanto se digita.
 
 **Tema.** As cores vêm de recursos do VS (`VsBrushes`, `VsResourceKeys`,
 `EnvironmentColors`) usados como `DynamicResource`, então acompanham a troca de tema. As

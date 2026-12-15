@@ -30,6 +30,8 @@ public sealed class LexiconEditorViewModel : ViewModelBase
     private SymbolViewModel? _selectedSymbol;
     private string _searchText = "";
     private IReadOnlyList<SymbolViewModel> _referencedBy = new List<SymbolViewModel>();
+    private IReadOnlyList<NeighborViewModel> _citedByNeighbors = new List<NeighborViewModel>();
+    private IReadOnlyList<NeighborViewModel> _citesNeighbors = new List<NeighborViewModel>();
 
     // Ligado enquanto a lista da tela é refeita: nesse meio-tempo o ListBox "desseleciona" tudo e não queremos obedecer.
     private bool _isRebuildingList;
@@ -136,6 +138,15 @@ public sealed class LexiconEditorViewModel : ViewModelBase
     }
 
     public bool IsReferencedByNobody => _referencedBy.Count == 0;
+
+    /// <summary>Diagrama, lado esquerdo: quem cita o selecionado (inclui os de citação mútua).</summary>
+    public IReadOnlyList<NeighborViewModel> CitedByNeighbors => _citedByNeighbors;
+
+    /// <summary>Diagrama, lado direito: quem o selecionado cita (menos os de citação mútua).</summary>
+    public IReadOnlyList<NeighborViewModel> CitesNeighbors => _citesNeighbors;
+
+    /// <summary>Há um símbolo selecionado e ele não tem vizinho nenhum (símbolo isolado).</summary>
+    public bool HasNoNeighbors => _selectedSymbol != null && _citedByNeighbors.Count == 0 && _citesNeighbors.Count == 0;
 
     public ICommand AddSymbolCommand { get; }
 
@@ -290,6 +301,7 @@ public sealed class LexiconEditorViewModel : ViewModelBase
         if (SelectedSymbol == null)
         {
             ReferencedBy = new List<SymbolViewModel>();
+            SetNeighbors(new List<NeighborViewModel>(), new List<NeighborViewModel>());
             return;
         }
 
@@ -302,6 +314,29 @@ public sealed class LexiconEditorViewModel : ViewModelBase
         IReadOnlyCollection<Guid> citingIds = graph.GetReferencedBy(SelectedSymbol.Model.Id);
 
         ReferencedBy = InAlphabeticalOrder(_allSymbols.Where(symbol => citingIds.Contains(symbol.Model.Id))).ToList();
+
+        SymbolNeighborhood neighborhood = SymbolNeighborhood.Build(graph, SelectedSymbol.Model.Id);
+        SetNeighbors(ToNeighborViewModels(neighborhood.CitedBy), ToNeighborViewModels(neighborhood.Cites));
+    }
+
+    /// <summary>Troca os vizinhos do Core pelos da tela, em ordem alfabética.</summary>
+    private List<NeighborViewModel> ToNeighborViewModels(IReadOnlyList<Neighbor> neighbors)
+    {
+        Dictionary<Guid, bool> isMutualById = neighbors.ToDictionary(neighbor => neighbor.SymbolId, neighbor => neighbor.IsMutual);
+
+        return InAlphabeticalOrder(_allSymbols.Where(symbol => isMutualById.ContainsKey(symbol.Model.Id)))
+            .Select(symbol => new NeighborViewModel(symbol, isMutualById[symbol.Model.Id]))
+            .ToList();
+    }
+
+    private void SetNeighbors(List<NeighborViewModel> citedBy, List<NeighborViewModel> cites)
+    {
+        _citedByNeighbors = citedBy;
+        _citesNeighbors = cites;
+
+        RaisePropertyChanged(nameof(CitedByNeighbors));
+        RaisePropertyChanged(nameof(CitesNeighbors));
+        RaisePropertyChanged(nameof(HasNoNeighbors));
     }
 
     private void AddSymbol()

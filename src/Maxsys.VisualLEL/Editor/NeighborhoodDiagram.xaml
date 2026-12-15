@@ -1,0 +1,132 @@
+<UserControl x:Class="Maxsys.VisualLEL.Editor.NeighborhoodDiagram"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:Maxsys.VisualLEL.Editor"
+             x:Name="Root">
+
+    <!--
+      Diagrama da vizinhança do símbolo selecionado. O símbolo fica no meio; à esquerda, quem
+      o cita; à direita, quem ele cita. As setas vão de quem cita para quem é citado.
+      O DataContext é o LexiconEditorViewModel (o mesmo da tela).
+    -->
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+
+        <Style x:Key="LegendText" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+
+        <!-- Caixa de um vizinho: é um botão, o clique abre o símbolo. A cor do contorno vem de quem usa o estilo. -->
+        <Style x:Key="NeighborNode" TargetType="Button">
+            <Setter Property="Foreground" Value="{DynamicResource {x:Static local:ThemeKeys.InputText}}" />
+            <Setter Property="Background" Value="{DynamicResource {x:Static local:ThemeKeys.InputBackground}}" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Margin" Value="0,4" />
+            <Setter Property="MaxWidth" Value="130" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Frame" CornerRadius="4" BorderThickness="1.5" Padding="9,5"
+                                SnapsToDevicePixels="True"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Frame" Property="Background"
+                                        Value="{DynamicResource {x:Static local:ThemeKeys.HoverBackground}}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <DataTemplate x:Key="CitedByTemplate" DataType="{x:Type local:NeighborViewModel}">
+            <Button Style="{StaticResource NeighborNode}" HorizontalAlignment="Right" ToolTip="{Binding Summary}"
+                    BorderBrush="{DynamicResource {x:Static local:ThemeKeys.DiagramCitedBy}}"
+                    Command="{Binding DataContext.NavigateCommand, ElementName=Root}"
+                    CommandParameter="{Binding Symbol}">
+                <TextBlock Text="{Binding DisplayName}" TextWrapping="Wrap" TextAlignment="Center" />
+            </Button>
+        </DataTemplate>
+
+        <DataTemplate x:Key="CitesTemplate" DataType="{x:Type local:NeighborViewModel}">
+            <Button Style="{StaticResource NeighborNode}" HorizontalAlignment="Left" ToolTip="{Binding Summary}"
+                    BorderBrush="{DynamicResource {x:Static local:ThemeKeys.DiagramCites}}"
+                    Command="{Binding DataContext.NavigateCommand, ElementName=Root}"
+                    CommandParameter="{Binding Symbol}">
+                <TextBlock Text="{Binding DisplayName}" TextWrapping="Wrap" TextAlignment="Center" />
+            </Button>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <DockPanel>
+        <!-- Legenda: de que lado está cada coisa, na mesma cor das linhas. -->
+        <Grid DockPanel.Dock="Top" Margin="12,12,12,0"
+              Visibility="{Binding HasSelection, Converter={StaticResource BoolToVisibility}}">
+            <TextBlock Text="CITAM ESTE" HorizontalAlignment="Left" Style="{StaticResource LegendText}"
+                       Foreground="{DynamicResource {x:Static local:ThemeKeys.DiagramCitedBy}}"
+                       ToolTip="Símbolos que citam o selecionado em alguma noção ou impacto" />
+            <TextBlock Text="ESTE CITA" HorizontalAlignment="Right" Style="{StaticResource LegendText}"
+                       Foreground="{DynamicResource {x:Static local:ThemeKeys.DiagramCites}}"
+                       ToolTip="Símbolos que o selecionado cita em alguma noção ou impacto" />
+        </Grid>
+
+        <Grid>
+            <TextBlock Text="Selecione um símbolo para ver quem o cita e quem ele cita."
+                       TextWrapping="Wrap" TextAlignment="Center" Margin="20"
+                       VerticalAlignment="Center" HorizontalAlignment="Center"
+                       Foreground="{DynamicResource {x:Static local:ThemeKeys.GrayText}}"
+                       Visibility="{Binding HasNoSelection, Converter={StaticResource BoolToVisibility}}" />
+
+            <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                          Style="{DynamicResource {x:Static local:ThemeKeys.ScrollViewerStyle}}"
+                          Visibility="{Binding HasSelection, Converter={StaticResource BoolToVisibility}}">
+                <!-- MinHeight = altura visível: com poucos vizinhos o desenho fica centralizado na vertical. -->
+                <Grid x:Name="Surface" MinHeight="{Binding ViewportHeight, ElementName=Scroller}">
+
+                    <!-- As linhas, por trás das caixas. Os pontos são calculados no code-behind. -->
+                    <local:DiagramConnectors x:Name="Connectors"
+                                             CitedByBrush="{DynamicResource {x:Static local:ThemeKeys.DiagramCitedBy}}"
+                                             CitesBrush="{DynamicResource {x:Static local:ThemeKeys.DiagramCites}}" />
+
+                    <Grid Margin="12,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="30" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="30" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <ItemsControl x:Name="CitedByList" Grid.Column="0" VerticalAlignment="Center" Focusable="False"
+                                      ItemsSource="{Binding CitedByNeighbors}"
+                                      ItemTemplate="{StaticResource CitedByTemplate}" />
+
+                        <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                            <Border x:Name="CenterNode" CornerRadius="4" Padding="11,7" MaxWidth="130"
+                                    Background="{DynamicResource {x:Static local:ThemeKeys.SelectionBackground}}">
+                                <TextBlock Text="{Binding SelectedSymbol.DisplayName}" FontWeight="SemiBold"
+                                           TextWrapping="Wrap" TextAlignment="Center"
+                                           Foreground="{DynamicResource {x:Static local:ThemeKeys.SelectionText}}" />
+                            </Border>
+                        </StackPanel>
+
+                        <ItemsControl x:Name="CitesList" Grid.Column="4" VerticalAlignment="Center" Focusable="False"
+                                      ItemsSource="{Binding CitesNeighbors}"
+                                      ItemTemplate="{StaticResource CitesTemplate}" />
+
+                        <!-- Símbolo isolado: o mesmo que a validação acusa, em forma de desenho. -->
+                        <TextBlock Grid.Column="0" Grid.ColumnSpan="5" Text="Não cita nenhum símbolo e nenhum símbolo o cita."
+                                   TextWrapping="Wrap" TextAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,24"
+                                   Foreground="{DynamicResource {x:Static local:ThemeKeys.GrayText}}"
+                                   Visibility="{Binding HasNoNeighbors, Converter={StaticResource BoolToVisibility}}" />
+                    </Grid>
+                </Grid>
+            </ScrollViewer>
+        </Grid>
+    </DockPanel>
+</UserControl>

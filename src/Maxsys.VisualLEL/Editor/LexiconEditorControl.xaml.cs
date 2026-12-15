@@ -11,6 +11,9 @@ public partial class LexiconEditorControl : UserControl
 {
     private LexiconEditorViewModel? _viewModel;
 
+    /// <summary>Largura da coluna do diagrama antes de ser escondida.</summary>
+    private GridLength _diagramWidth;
+
     public LexiconEditorControl()
     {
         InitializeComponent();
@@ -63,6 +66,29 @@ public partial class LexiconEditorControl : UserControl
     private void OnSynonymBoxLostFocus(object sender, RoutedEventArgs e)
     {
         CommitPendingSynonym();
+    }
+
+    /// <summary>
+    /// Mostra ou esconde a coluna do diagrama. Ao esconder, guarda a largura que a pessoa
+    /// tinha deixado, para devolver igual quando ela mostrar de novo.
+    /// </summary>
+    private void OnToggleDiagramClick(object sender, RoutedEventArgs e)
+    {
+        bool isShowing = DiagramPanel.Visibility == Visibility.Visible;
+
+        if (isShowing)
+        {
+            _diagramWidth = DiagramColumn.Width;
+            DiagramColumn.Width = new GridLength(0);
+            DiagramPanel.Visibility = Visibility.Collapsed;
+            DiagramSplitter.Visibility = Visibility.Collapsed;
+        }
+        else
+        {
+            DiagramColumn.Width = _diagramWidth;
+            DiagramPanel.Visibility = Visibility.Visible;
+            DiagramSplitter.Visibility = Visibility.Visible;
+        }
     }
 
     private void CommitPendingSynonym()
