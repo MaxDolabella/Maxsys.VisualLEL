@@ -43,7 +43,8 @@ As cores vêm do tema do Visual Studio: a tela acompanha o claro e o escuro.
 | Remover noção ou impacto | o **×** no canto do cartão (aparece com o mouse em cima ou com o cursor na caixa) |
 | Adicionar sinônimo | digite na caixa "+ adicionar sinônimo" e aperte Enter ou saia da caixa: o texto vira uma etiqueta; o **×** da etiqueta remove |
 | Abrir o símbolo citado num texto | **Ctrl+clique** no trecho sublinhado |
-| Voltar / avançar na navegação | **Alt+←** / **Alt+→** |
+| Voltar ao símbolo visto antes / refazer o caminho | **← Voltar** / **Avançar →** (ou **Alt+←** / **Alt+→**). Seguem o histórico de visitas, como num navegador, e não a ordem da lista |
+| Ir para o símbolo de cima / de baixo na lista | clique na lista e use **↑** / **↓** |
 | Excluir símbolo | **Excluir símbolo**, no alto à direita, ou tecla Delete na lista |
 | Salvar | Ctrl+S, como qualquer arquivo |
 

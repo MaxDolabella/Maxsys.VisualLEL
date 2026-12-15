@@ -294,10 +294,16 @@
 
                 <!-- Barra: navegação à esquerda, ações à direita. -->
                 <DockPanel Grid.Row="0" Margin="20,8,20,4" LastChildFill="False">
-                    <Button DockPanel.Dock="Left" Content="←" ToolTip="Voltar (Alt+←)"
-                            Style="{StaticResource IconButton}" Command="{Binding GoBackCommand}" />
-                    <Button DockPanel.Dock="Left" Content="→" ToolTip="Avançar (Alt+→)"
-                            Style="{StaticResource IconButton}" Command="{Binding GoForwardCommand}" />
+                    <!--
+                      Voltar/avançar seguem o HISTÓRICO de visitas (como num navegador), não a ordem
+                      da lista. Por isso levam o texto escrito: só a seta dava a entender "item anterior".
+                    -->
+                    <Button DockPanel.Dock="Left" Content="←  Voltar" Style="{StaticResource FlatButton}"
+                            ToolTip="Volta ao símbolo que você estava vendo antes (Alt+←)"
+                            Command="{Binding GoBackCommand}" />
+                    <Button DockPanel.Dock="Left" Content="Avançar  →" Style="{StaticResource FlatButton}"
+                            ToolTip="Refaz o caminho depois de um Voltar (Alt+→)"
+                            Command="{Binding GoForwardCommand}" />
 
                     <Button DockPanel.Dock="Right" Content="Excluir símbolo" Style="{StaticResource FlatButton}"
                             Visibility="{Binding HasSelection, Converter={StaticResource BoolToVisibility}}"
