@@ -33,10 +33,20 @@ pronto para colar numa IA: explica o que é o LEL e o formato do arquivo, e pede
 
 - **Esquerda:** busca por nome ou sinônimo, lista dos símbolos em ordem alfabética e o
   botão **Novo símbolo**.
-- **Meio:** o nome do símbolo como título (clique nele para editar), o tipo, os sinônimos
-  como etiquetas e um cartão para cada noção e cada impacto.
-- **Rodapé:** "Referenciado por", com uma etiqueta clicável para cada símbolo que cita o atual.
+- **Meio:** a ficha do símbolo selecionado, **só para leitura**: nome, tipo, sinônimos,
+  noções e impactos, com os links de um clique. Embaixo, "Referenciado por", com uma
+  etiqueta clicável para cada símbolo que cita o atual.
 - **Direita:** o diagrama do símbolo selecionado (veja abaixo).
+
+### Ler e editar
+
+Todo símbolo abre para leitura. Para alterar, clique em **Editar** (ou dê dois cliques na
+ficha): a ficha vira formulário. **Concluir** volta para a leitura; trocar de símbolo também.
+
+O que você digita no formulário já vale na hora: "Concluir" só fecha o formulário, não é um
+"gravar". Para o disco, continua sendo o Ctrl+S. Um símbolo recém-criado já abre no formulário.
+
+Depois de **Validar**, a ficha de cada símbolo mostra o que a validação apontou nele.
 
 ### O diagrama
 
@@ -54,21 +64,22 @@ Mostra o símbolo selecionado no centro e, ligados a ele, só os vizinhos direto
 O diagrama acompanha o que você digita: citar ou deixar de citar um símbolo redesenha as
 ligações na hora, sem salvar. Nada dele vai para o arquivo.
 
-A divisória entre o formulário e o diagrama pode ser arrastada, e o botão **Diagrama**, na
-barra de cima, esconde e mostra a coluna.
+A divisória entre a ficha e o diagrama pode ser arrastada, e o botão **Diagrama**, na barra
+de cima, esconde e mostra o diagrama (escondido, a ficha fica com o espaço).
 
 As cores vêm do tema do Visual Studio: a tela acompanha o claro e o escuro.
 
 | Para | Faça |
 |---|---|
 | Criar símbolo | botão **Novo símbolo**, embaixo da lista |
-| Adicionar noção ou impacto | **+ Adicionar noção** / **+ Adicionar impacto**, à direita do título da seção |
-| Remover noção ou impacto | o **×** no canto do cartão (aparece com o mouse em cima ou com o cursor na caixa) |
-| Adicionar sinônimo | digite na caixa "+ adicionar sinônimo" e aperte Enter ou saia da caixa: o texto vira uma etiqueta; o **×** da etiqueta remove |
-| Abrir o símbolo citado num texto | **Ctrl+clique** no trecho sublinhado |
+| Alterar um símbolo | **Editar**, ao lado do nome, ou dois cliques na ficha |
+| Adicionar noção ou impacto | editando: **+ Adicionar**, à direita do título da seção |
+| Remover noção ou impacto | editando: o **×** no canto do cartão (aparece com o mouse em cima ou com o cursor na caixa) |
+| Adicionar sinônimo | editando: digite na caixa "+ adicionar sinônimo" e aperte Enter ou saia da caixa: o texto vira uma etiqueta; o **×** da etiqueta remove |
+| Abrir o símbolo citado num texto | lendo: **clique** no link. Editando: **Ctrl+clique** no trecho sublinhado |
 | Voltar ao símbolo visto antes / refazer o caminho | **← Voltar** / **Avançar →** (ou **Alt+←** / **Alt+→**). Seguem o histórico de visitas, como num navegador, e não a ordem da lista |
 | Ir para o símbolo de cima / de baixo na lista | clique na lista e use **↑** / **↓** |
-| Excluir símbolo | **Excluir símbolo**, no alto à direita, ou tecla Delete na lista |
+| Excluir símbolo | editando: **Excluir símbolo**, no alto do formulário. Ou a tecla Delete na lista |
 | Salvar | Ctrl+S, como qualquer arquivo |
 
 Nada vai para o disco antes do Ctrl+S. Fechar a aba sem salvar descarta tudo, inclusive

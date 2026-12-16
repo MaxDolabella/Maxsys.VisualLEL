@@ -51,6 +51,11 @@ public sealed class SymbolViewModel : ViewModelBase
         Editor = editor;
 
         Synonyms = new ObservableCollection<string>(model.Synonyms);
+        Synonyms.CollectionChanged += (_, __) =>
+        {
+            RaisePropertyChanged(nameof(SynonymsText));
+            RaisePropertyChanged(nameof(HasSynonyms));
+        };
         Notions = new ObservableCollection<DescriptionViewModel>(model.Notions.Select(Wrap));
         Impacts = new ObservableCollection<DescriptionViewModel>(model.Impacts.Select(Wrap));
 
@@ -89,11 +94,24 @@ public sealed class SymbolViewModel : ViewModelBase
 
             Model.Type = value;
             RaisePropertyChanged();
+            RaisePropertyChanged(nameof(TypeLabel));
+            RaisePropertyChanged(nameof(IsClassified));
             Editor.RaiseModified();
         }
     }
 
+    /// <summary>O tipo por extenso ("Objeto"), para a ficha de leitura.</summary>
+    public string TypeLabel => TypeOptions.First(option => option.Value == Model.Type).Label;
+
+    /// <summary>O símbolo já tem tipo escolhido (a ficha de leitura só mostra o tipo nesse caso).</summary>
+    public bool IsClassified => Model.Type != SymbolType.Unclassified;
+
     public ObservableCollection<string> Synonyms { get; }
+
+    /// <summary>Os sinônimos numa linha só, para a ficha de leitura.</summary>
+    public string SynonymsText => string.Join(", ", Synonyms);
+
+    public bool HasSynonyms => Synonyms.Count > 0;
 
     public ObservableCollection<DescriptionViewModel> Notions { get; }
 

@@ -28,6 +28,7 @@ public sealed class LexiconEditorViewModel : ViewModelBase
     private readonly DispatcherTimer _relinkTimer;
 
     private SymbolViewModel? _selectedSymbol;
+    private bool _isEditing;
     private string _searchText = "";
     private IReadOnlyList<SymbolViewModel> _referencedBy = new List<SymbolViewModel>();
     private IReadOnlyList<NeighborViewModel> _citedByNeighbors = new List<NeighborViewModel>();
@@ -54,6 +55,8 @@ public sealed class LexiconEditorViewModel : ViewModelBase
         ValidateCommand = new RelayCommand(() => ValidateRequested?.Invoke(this, EventArgs.Empty));
         GoBackCommand = new RelayCommand(GoBack, () => _history.CanGoBack);
         GoForwardCommand = new RelayCommand(GoForward, () => _history.CanGoForward);
+        EditCommand = new RelayCommand(() => IsEditing = true, () => SelectedSymbol != null);
+        FinishEditingCommand = new RelayCommand(() => IsEditing = false);
         NavigateCommand = new RelayCommand(parameter => NavigateTo((parameter as SymbolViewModel)?.Model.Id ?? Guid.Empty));
 
         RebuildSymbolList();
@@ -92,6 +95,9 @@ public sealed class LexiconEditorViewModel : ViewModelBase
 
             _selectedSymbol = value;
 
+            // Todo símbolo abre para leitura; editar é sempre um pedido explícito.
+            _isEditing = false;
+
             if (value != null && !_isNavigatingHistory)
             {
                 _history.Visit(value.Model.Id);
@@ -100,8 +106,41 @@ public sealed class LexiconEditorViewModel : ViewModelBase
             RaisePropertyChanged();
             RaisePropertyChanged(nameof(HasSelection));
             RaisePropertyChanged(nameof(HasNoSelection));
+            RaiseEditingChanged();
             RefreshLinks();
         }
+    }
+
+    /// <summary>
+    /// O símbolo selecionado está aberto para edição (formulário) em vez de leitura (ficha).
+    /// Volta para leitura sozinho ao trocar de símbolo.
+    /// </summary>
+    public bool IsEditing
+    {
+        get => _isEditing;
+        set
+        {
+            if (_isEditing == value)
+            {
+                return;
+            }
+
+            _isEditing = value;
+            RaiseEditingChanged();
+        }
+    }
+
+    /// <summary>Mostrar a ficha de leitura: há símbolo selecionado e ele não está em edição.</summary>
+    public bool IsShowingDetails => _selectedSymbol != null && !_isEditing;
+
+    /// <summary>Mostrar o formulário: há símbolo selecionado e ele está em edição.</summary>
+    public bool IsShowingForm => _selectedSymbol != null && _isEditing;
+
+    private void RaiseEditingChanged()
+    {
+        RaisePropertyChanged(nameof(IsEditing));
+        RaisePropertyChanged(nameof(IsShowingDetails));
+        RaisePropertyChanged(nameof(IsShowingForm));
     }
 
     public bool HasSelection => _selectedSymbol != null;
@@ -157,6 +196,12 @@ public sealed class LexiconEditorViewModel : ViewModelBase
     public ICommand GoBackCommand { get; }
 
     public ICommand GoForwardCommand { get; }
+
+    /// <summary>Abre o símbolo selecionado para edição.</summary>
+    public ICommand EditCommand { get; }
+
+    /// <summary>Fecha a edição e volta para a ficha de leitura.</summary>
+    public ICommand FinishEditingCommand { get; }
 
     /// <summary>Navega para o símbolo passado como parâmetro (links do rodapé).</summary>
     public ICommand NavigateCommand { get; }
@@ -353,6 +398,8 @@ public sealed class LexiconEditorViewModel : ViewModelBase
         SelectedSymbol = viewModel;
         OnTermsChanged();
 
+        // Símbolo novo está vazio: já abre no formulário, com o foco no nome.
+        IsEditing = true;
         FocusNameRequested?.Invoke(this, EventArgs.Empty);
     }
 

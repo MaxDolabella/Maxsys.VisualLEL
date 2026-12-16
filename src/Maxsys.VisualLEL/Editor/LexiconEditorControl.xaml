@@ -219,6 +219,26 @@
                 </Trigger>
             </DataTemplate.Triggers>
         </DataTemplate>
+
+        <!-- Noção ou impacto na ficha de leitura: um marcador e o texto com os links. -->
+        <DataTemplate x:Key="ReadDescriptionTemplate" DataType="{x:Type local:DescriptionViewModel}">
+            <DockPanel Margin="0,0,0,9">
+                <TextBlock DockPanel.Dock="Left" Text="•" Margin="2,0,10,0" VerticalAlignment="Top"
+                           Foreground="{DynamicResource {x:Static local:ThemeKeys.GrayText}}" />
+                <local:LinkedTextBlock Source="{Binding}" LineHeight="19" />
+            </DockPanel>
+        </DataTemplate>
+
+        <!-- Texto de "nada aqui ainda": aparece quando a lista ligada em Tag está vazia. -->
+        <Style x:Key="EmptyListText" TargetType="TextBlock" BasedOn="{StaticResource HintText}">
+            <Setter Property="Visibility" Value="Collapsed" />
+            <Setter Property="Margin" Value="0,0,0,8" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Tag.Count, RelativeSource={RelativeSource Self}}" Value="0">
+                    <Setter Property="Visibility" Value="Visible" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
     </UserControl.Resources>
 
     <UserControl.InputBindings>
@@ -232,10 +252,7 @@
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="250" MinWidth="160" />
                 <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="*" MinWidth="320" />
-                <ColumnDefinition Width="Auto" />
-                <!-- A largura desta coluna é trocada pelo botão "Diagrama" (ver o code-behind). -->
-                <ColumnDefinition x:Name="DiagramColumn" Width="380" />
+                <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
             <!-- ================= Esquerda: busca, lista e "Novo símbolo" ================= -->
@@ -287,16 +304,15 @@
             <GridSplitter Grid.Column="1" Width="5" HorizontalAlignment="Center" VerticalAlignment="Stretch"
                           Background="Transparent" />
 
-            <!-- ================= Meio: barra, formulário e rodapé ================= -->
+            <!-- ================= Direita: barra em cima; embaixo, a ficha do símbolo e o diagrama ================= -->
             <Grid Grid.Column="2">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
-                    <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
-                <!-- Barra: navegação à esquerda, ações à direita. -->
-                <DockPanel Grid.Row="0" Margin="20,8,20,4" LastChildFill="False">
+                <!-- Barra: navegação à esquerda, ações do léxico à direita. -->
+                <DockPanel Grid.Row="0" Margin="14,8,14,4" LastChildFill="False">
                     <!--
                       Voltar/avançar seguem o HISTÓRICO de visitas (como num navegador), não a ordem
                       da lista. Por isso levam o texto escrito: só a seta dava a entender "item anterior".
@@ -309,181 +325,234 @@
                             Command="{Binding GoForwardCommand}" />
 
                     <Button DockPanel.Dock="Right" Content="Diagrama" Style="{StaticResource FlatButton}"
-                            ToolTip="Mostra ou esconde o diagrama à direita"
+                            ToolTip="Mostra ou esconde o diagrama"
                             Click="OnToggleDiagramClick" />
-                    <Button DockPanel.Dock="Right" Content="Excluir símbolo" Style="{StaticResource FlatButton}"
-                            Visibility="{Binding HasSelection, Converter={StaticResource BoolToVisibility}}"
-                            Command="{Binding DeleteSymbolCommand}" />
                     <Button DockPanel.Dock="Right" Content="Validar" Style="{StaticResource FlatButton}"
                             ToolTip="Confere o léxico e mostra os problemas na Error List"
                             Command="{Binding ValidateCommand}" />
                 </DockPanel>
 
-                <!-- Nenhum símbolo selecionado. -->
-                <StackPanel Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Center"
-                            Visibility="{Binding HasNoSelection, Converter={StaticResource BoolToVisibility}}">
-                    <TextBlock Text="Nenhum símbolo selecionado" FontSize="16" HorizontalAlignment="Center" />
-                    <TextBlock Text="Escolha um símbolo na lista ou crie um novo." Margin="0,6,0,0"
-                               Style="{StaticResource HintText}" HorizontalAlignment="Center" />
-                </StackPanel>
+                <Grid Grid.Row="1">
+                    <Grid.ColumnDefinitions>
+                        <!-- As larguras destas duas colunas são trocadas pelo botão "Diagrama" (ver o code-behind). -->
+                        <ColumnDefinition x:Name="SymbolColumn" Width="440" MinWidth="300" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition x:Name="DiagramColumn" Width="*" />
+                    </Grid.ColumnDefinitions>
 
-                <!-- Formulário do símbolo selecionado -->
-                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
-                              Style="{DynamicResource {x:Static local:ThemeKeys.ScrollViewerStyle}}"
-                              Visibility="{Binding HasSelection, Converter={StaticResource BoolToVisibility}}">
-                    <!--
-                      A coluna "*" com MaxWidth faz o formulário ocupar a largura disponível até um
-                      limite e ficar encostado à esquerda; numa aba muito larga as linhas de texto
-                      não ficam compridas demais para ler.
-                    -->
-                    <Grid Margin="26,6,26,24">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" MaxWidth="820" />
-                            <ColumnDefinition Width="0" />
-                        </Grid.ColumnDefinitions>
-                    <StackPanel Grid.Column="0" DataContext="{Binding SelectedSymbol}">
+                    <!-- ================= A ficha do símbolo: leitura ou formulário, e o rodapé ================= -->
+                    <Grid Grid.Column="0">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
 
-                        <!-- Nome (título) e tipo -->
-                        <DockPanel Margin="0,0,0,22">
-                            <StackPanel DockPanel.Dock="Right" Margin="24,0,0,0" VerticalAlignment="Bottom">
+                        <!-- Nenhum símbolo selecionado. -->
+                        <StackPanel Grid.Row="0" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="20"
+                                    Visibility="{Binding HasNoSelection, Converter={StaticResource BoolToVisibility}}">
+                            <TextBlock Text="Nenhum símbolo selecionado" FontSize="16" HorizontalAlignment="Center" />
+                            <TextBlock Text="Escolha um símbolo na lista ou crie um novo." Margin="0,6,0,0"
+                                       Style="{StaticResource HintText}" HorizontalAlignment="Center" TextWrapping="Wrap" />
+                        </StackPanel>
+
+                        <!-- ===== Leitura: é como todo símbolo abre. Nada aqui é editável. ===== -->
+                        <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                                      Style="{DynamicResource {x:Static local:ThemeKeys.ScrollViewerStyle}}"
+                                      Visibility="{Binding IsShowingDetails, Converter={StaticResource BoolToVisibility}}">
+                            <!--
+                              Background transparente: o duplo clique precisa valer também no espaço vazio.
+                              MaxWidth: com o diagrama escondido a coluna fica larga, e linha comprida demais é ruim de ler.
+                            -->
+                            <StackPanel Margin="24,10,20,24" DataContext="{Binding SelectedSymbol}" Background="Transparent"
+                                        MaxWidth="640" HorizontalAlignment="Left"
+                                        MouseLeftButtonDown="OnDetailsMouseLeftButtonDown">
+
+                                <DockPanel Margin="0,0,0,8">
+                                    <Button DockPanel.Dock="Right" Content="Editar" Style="{StaticResource OutlineButton}"
+                                            VerticalAlignment="Top" Margin="12,2,0,0"
+                                            ToolTip="Abre o símbolo para edição (ou dê dois cliques na ficha)"
+                                            Command="{Binding DataContext.EditCommand, ElementName=Root}" />
+                                    <TextBlock Text="{Binding DisplayName}" FontSize="22" FontWeight="SemiBold"
+                                               TextWrapping="Wrap" VerticalAlignment="Center" />
+                                </DockPanel>
+
+                                <!-- Tipo, como etiqueta. Símbolo ainda não classificado não mostra nada. -->
+                                <Border HorizontalAlignment="Left" CornerRadius="10" Padding="10,2" Margin="0,0,0,10" BorderThickness="1"
+                                        Background="{DynamicResource {x:Static local:ThemeKeys.InputBackground}}"
+                                        BorderBrush="{DynamicResource {x:Static local:ThemeKeys.InputBorder}}"
+                                        Visibility="{Binding IsClassified, Converter={StaticResource BoolToVisibility}}">
+                                    <TextBlock Text="{Binding TypeLabel}" FontSize="11" />
+                                </Border>
+
+                                <TextBlock TextWrapping="Wrap" Margin="0,0,0,10"
+                                           Foreground="{DynamicResource {x:Static local:ThemeKeys.GrayText}}"
+                                           Visibility="{Binding HasSynonyms, Converter={StaticResource BoolToVisibility}}">
+                                    <Run Text="Também:" />
+                                    <Run Text="{Binding SynonymsText, Mode=OneWay}" />
+                                </TextBlock>
+
+                                <!-- O que a última validação apontou neste símbolo. -->
+                                <Border CornerRadius="4" Padding="10,7" Margin="0,2,0,6" BorderThickness="1"
+                                        BorderBrush="{DynamicResource {x:Static local:ThemeKeys.InputBorder}}"
+                                        Visibility="{Binding HasIssues, Converter={StaticResource BoolToVisibility}}">
+                                    <DockPanel>
+                                        <TextBlock DockPanel.Dock="Left" Text="{Binding IssueMarker}" Margin="0,0,8,0" />
+                                        <TextBlock Text="{Binding IssueSummary}" TextWrapping="Wrap" />
+                                    </DockPanel>
+                                </Border>
+
+                                <StackPanel Orientation="Horizontal" Margin="0,14,0,8">
+                                    <TextBlock Text="NOÇÕES" Style="{StaticResource SectionLabel}" />
+                                    <TextBlock Text="  o que o símbolo é" Style="{StaticResource HintText}" />
+                                </StackPanel>
+                                <TextBlock Text="Nenhuma noção ainda." Tag="{Binding Notions}" Style="{StaticResource EmptyListText}" />
+                                <ItemsControl ItemsSource="{Binding Notions}" Focusable="False"
+                                              ItemTemplate="{StaticResource ReadDescriptionTemplate}" />
+
+                                <StackPanel Orientation="Horizontal" Margin="0,14,0,8">
+                                    <TextBlock Text="IMPACTOS" Style="{StaticResource SectionLabel}" />
+                                    <TextBlock Text="  o que ele provoca" Style="{StaticResource HintText}" />
+                                </StackPanel>
+                                <TextBlock Text="Nenhum impacto ainda." Tag="{Binding Impacts}" Style="{StaticResource EmptyListText}" />
+                                <ItemsControl ItemsSource="{Binding Impacts}" Focusable="False"
+                                              ItemTemplate="{StaticResource ReadDescriptionTemplate}" />
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <!-- ===== Edição: o formulário. Só aparece depois de "Editar" (ou num símbolo recém-criado). ===== -->
+                        <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                                      Style="{DynamicResource {x:Static local:ThemeKeys.ScrollViewerStyle}}"
+                                      Visibility="{Binding IsShowingForm, Converter={StaticResource BoolToVisibility}}">
+                            <StackPanel Margin="24,10,20,24" DataContext="{Binding SelectedSymbol}"
+                                        MaxWidth="640" HorizontalAlignment="Left">
+
+                                <!-- O que se digita já vale; "Concluir" só fecha o formulário. -->
+                                <DockPanel Margin="0,0,0,10" LastChildFill="False">
+                                    <TextBlock DockPanel.Dock="Left" Text="EDITANDO" Style="{StaticResource SectionLabel}" />
+                                    <Button DockPanel.Dock="Right" Content="Concluir" Style="{StaticResource OutlineButton}"
+                                            ToolTip="Fecha o formulário e volta para a leitura"
+                                            Click="OnFinishEditingClick" />
+                                    <Button DockPanel.Dock="Right" Content="Excluir símbolo" Style="{StaticResource FlatButton}"
+                                            Margin="0,0,6,0"
+                                            Command="{Binding DataContext.DeleteSymbolCommand, ElementName=Root}" />
+                                </DockPanel>
+
+                                <!-- LostFocus: o nome só é confirmado ao sair da caixa (ou com Enter, ver o code-behind). -->
+                                <TextBox x:Name="NameBox" Style="{StaticResource TitleBox}" Margin="0,0,0,12"
+                                         ToolTip="Nome do símbolo. Enter ou sair da caixa confirma."
+                                         Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                                         KeyDown="OnNameBoxKeyDown" TextChanged="OnNameBoxTextChanged" />
+
                                 <TextBlock Text="TIPO" Style="{StaticResource SectionLabel}" Margin="0,0,0,4" />
-                                <ComboBox Width="160"
+                                <ComboBox Width="180" HorizontalAlignment="Left" Margin="0,0,0,18"
                                           Style="{DynamicResource {x:Static local:ThemeKeys.ComboBoxStyle}}"
                                           ItemsSource="{x:Static local:SymbolViewModel.TypeOptions}"
                                           DisplayMemberPath="Label" SelectedValuePath="Value"
                                           SelectedValue="{Binding Type, Mode=TwoWay}" />
+
+                                <!-- Sinônimos: as etiquetas e, no fim da fila, a caixa para digitar mais um. -->
+                                <TextBlock Text="SINÔNIMOS" Style="{StaticResource SectionLabel}" />
+                                <TextBlock Text="Outras formas de escrever: plural, flexão, sigla." Style="{StaticResource HintText}"
+                                           TextWrapping="Wrap" Margin="0,2,0,6" />
+                                <WrapPanel Margin="0,0,0,18">
+                                    <ItemsControl ItemsSource="{Binding Synonyms}" Focusable="False">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <WrapPanel />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border BorderThickness="1" CornerRadius="12" Margin="0,2,6,2" Padding="11,0,2,0"
+                                                        Background="{DynamicResource {x:Static local:ThemeKeys.InputBackground}}"
+                                                        BorderBrush="{DynamicResource {x:Static local:ThemeKeys.InputBorder}}">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <TextBlock Text="{Binding}" VerticalAlignment="Center" />
+                                                        <Button Content="×" ToolTip="Remover sinônimo"
+                                                                Style="{StaticResource IconButton}" Width="22" Height="22" Margin="3,1,0,1"
+                                                                Command="{Binding DataContext.RemoveSynonymCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                                CommandParameter="{Binding}" />
+                                                    </StackPanel>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <!-- O que for digitado aqui vira etiqueta com Enter ou ao sair da caixa (code-behind). -->
+                                    <TextBox x:Name="SynonymBox" Width="190" Margin="0,2,0,2" Padding="9,3"
+                                             Style="{StaticResource InputBox}" Tag="+ adicionar sinônimo"
+                                             Text="{Binding NewSynonymText, UpdateSourceTrigger=PropertyChanged}"
+                                             LostFocus="OnSynonymBoxLostFocus"
+                                             ToolTip="Digite e aperte Enter (ou saia da caixa) para adicionar.">
+                                        <TextBox.InputBindings>
+                                            <KeyBinding Key="Enter" Command="{Binding AddSynonymCommand}" />
+                                        </TextBox.InputBindings>
+                                    </TextBox>
+                                </WrapPanel>
+
+                                <!-- Noções -->
+                                <DockPanel Margin="0,0,0,6" LastChildFill="False">
+                                    <TextBlock DockPanel.Dock="Left" Text="NOÇÕES" Style="{StaticResource SectionLabel}" />
+                                    <TextBlock DockPanel.Dock="Left" Text="  o que o símbolo é" Style="{StaticResource HintText}" />
+                                    <Button DockPanel.Dock="Right" Content="+  Adicionar" Style="{StaticResource FlatButton}"
+                                            ToolTip="Adicionar noção" Command="{Binding AddNotionCommand}" />
+                                </DockPanel>
+                                <TextBlock Text="Nenhuma noção ainda." Tag="{Binding Notions}" Style="{StaticResource EmptyListText}" />
+                                <ItemsControl ItemsSource="{Binding Notions}" ItemTemplate="{StaticResource DescriptionTemplate}"
+                                              Margin="0,0,0,14" Focusable="False" />
+
+                                <!-- Impactos -->
+                                <DockPanel Margin="0,0,0,6" LastChildFill="False">
+                                    <TextBlock DockPanel.Dock="Left" Text="IMPACTOS" Style="{StaticResource SectionLabel}" />
+                                    <TextBlock DockPanel.Dock="Left" Text="  o que ele provoca" Style="{StaticResource HintText}" />
+                                    <Button DockPanel.Dock="Right" Content="+  Adicionar" Style="{StaticResource FlatButton}"
+                                            ToolTip="Adicionar impacto" Command="{Binding AddImpactCommand}" />
+                                </DockPanel>
+                                <TextBlock Text="Nenhum impacto ainda." Tag="{Binding Impacts}" Style="{StaticResource EmptyListText}" />
+                                <ItemsControl ItemsSource="{Binding Impacts}" ItemTemplate="{StaticResource DescriptionTemplate}"
+                                              Focusable="False" />
                             </StackPanel>
-                            <!-- LostFocus: o nome só é confirmado ao sair da caixa (ou com Enter, ver o code-behind). -->
-                            <TextBox x:Name="NameBox" Style="{StaticResource TitleBox}" VerticalAlignment="Bottom"
-                                     ToolTip="Nome do símbolo. Enter ou sair da caixa confirma."
-                                     Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
-                                     KeyDown="OnNameBoxKeyDown" TextChanged="OnNameBoxTextChanged" />
-                        </DockPanel>
+                        </ScrollViewer>
 
-                        <!-- Sinônimos: as etiquetas e, no fim da fila, a caixa para digitar mais um. -->
-                        <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
-                            <TextBlock Text="SINÔNIMOS" Style="{StaticResource SectionLabel}" />
-                            <TextBlock Text="  outras formas de escrever (plural, flexão)" Style="{StaticResource HintText}" />
-                        </StackPanel>
-                        <WrapPanel Margin="0,0,0,22">
-                            <ItemsControl ItemsSource="{Binding Synonyms}" Focusable="False">
-                                <ItemsControl.ItemsPanel>
-                                    <ItemsPanelTemplate>
-                                        <WrapPanel />
-                                    </ItemsPanelTemplate>
-                                </ItemsControl.ItemsPanel>
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <Border BorderThickness="1" CornerRadius="12" Margin="0,2,6,2" Padding="11,0,2,0"
-                                                Background="{DynamicResource {x:Static local:ThemeKeys.InputBackground}}"
-                                                BorderBrush="{DynamicResource {x:Static local:ThemeKeys.InputBorder}}">
-                                            <StackPanel Orientation="Horizontal">
-                                                <TextBlock Text="{Binding}" VerticalAlignment="Center" />
-                                                <Button Content="×" ToolTip="Remover sinônimo"
-                                                        Style="{StaticResource IconButton}" Width="22" Height="22" Margin="3,1,0,1"
-                                                        Command="{Binding DataContext.RemoveSynonymCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                                        CommandParameter="{Binding}" />
-                                            </StackPanel>
-                                        </Border>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                            <!-- O que for digitado aqui vira etiqueta com Enter ou ao sair da caixa (code-behind). -->
-                            <TextBox x:Name="SynonymBox" Width="190" Margin="0,2,0,2" Padding="9,3"
-                                     Style="{StaticResource InputBox}" Tag="+ adicionar sinônimo"
-                                     Text="{Binding NewSynonymText, UpdateSourceTrigger=PropertyChanged}"
-                                     LostFocus="OnSynonymBoxLostFocus"
-                                     ToolTip="Digite e aperte Enter (ou saia da caixa) para adicionar.">
-                                <TextBox.InputBindings>
-                                    <KeyBinding Key="Enter" Command="{Binding AddSynonymCommand}" />
-                                </TextBox.InputBindings>
-                            </TextBox>
-                        </WrapPanel>
-
-                        <!-- Noções -->
-                        <DockPanel Margin="0,0,0,6" LastChildFill="False">
-                            <TextBlock DockPanel.Dock="Left" Text="NOÇÕES" Style="{StaticResource SectionLabel}" />
-                            <TextBlock DockPanel.Dock="Left" Text="  o que o símbolo é" Style="{StaticResource HintText}" />
-                            <Button DockPanel.Dock="Right" Content="+  Adicionar noção" Style="{StaticResource FlatButton}"
-                                    Command="{Binding AddNotionCommand}" />
-                        </DockPanel>
-                        <TextBlock Text="Nenhuma noção ainda." Margin="0,0,0,8">
-                            <TextBlock.Style>
-                                <Style TargetType="TextBlock" BasedOn="{StaticResource HintText}">
-                                    <Setter Property="Visibility" Value="Collapsed" />
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding Notions.Count}" Value="0">
-                                            <Setter Property="Visibility" Value="Visible" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </TextBlock.Style>
-                        </TextBlock>
-                        <ItemsControl ItemsSource="{Binding Notions}" ItemTemplate="{StaticResource DescriptionTemplate}"
-                                      Margin="0,0,0,14" Focusable="False" />
-
-                        <!-- Impactos -->
-                        <DockPanel Margin="0,0,0,6" LastChildFill="False">
-                            <TextBlock DockPanel.Dock="Left" Text="IMPACTOS" Style="{StaticResource SectionLabel}" />
-                            <TextBlock DockPanel.Dock="Left" Text="  o que ele provoca" Style="{StaticResource HintText}" />
-                            <Button DockPanel.Dock="Right" Content="+  Adicionar impacto" Style="{StaticResource FlatButton}"
-                                    Command="{Binding AddImpactCommand}" />
-                        </DockPanel>
-                        <TextBlock Text="Nenhum impacto ainda." Margin="0,0,0,8">
-                            <TextBlock.Style>
-                                <Style TargetType="TextBlock" BasedOn="{StaticResource HintText}">
-                                    <Setter Property="Visibility" Value="Collapsed" />
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding Impacts.Count}" Value="0">
-                                            <Setter Property="Visibility" Value="Visible" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </TextBlock.Style>
-                        </TextBlock>
-                        <ItemsControl ItemsSource="{Binding Impacts}" ItemTemplate="{StaticResource DescriptionTemplate}"
-                                      Focusable="False" />
-                    </StackPanel>
+                        <!-- Rodapé: quem cita o símbolo selecionado -->
+                        <Border Grid.Row="1" BorderThickness="0,1,0,0" Padding="24,8,20,8"
+                                BorderBrush="{DynamicResource {x:Static local:ThemeKeys.Separator}}"
+                                Visibility="{Binding HasSelection, Converter={StaticResource BoolToVisibility}}">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                                    <TextBlock Text="REFERENCIADO POR" Style="{StaticResource SectionLabel}" />
+                                    <TextBlock Text="  ninguém" Style="{StaticResource HintText}"
+                                               Visibility="{Binding IsReferencedByNobody, Converter={StaticResource BoolToVisibility}}" />
+                                </StackPanel>
+                                <ItemsControl ItemsSource="{Binding ReferencedBy}" Focusable="False">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <WrapPanel />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate DataType="{x:Type local:SymbolViewModel}">
+                                            <Button Content="{Binding DisplayName}" Style="{StaticResource LinkChip}"
+                                                    ToolTip="Abrir este símbolo"
+                                                    Command="{Binding DataContext.NavigateCommand, ElementName=Root}"
+                                                    CommandParameter="{Binding}" />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
                     </Grid>
-                </ScrollViewer>
 
-                <!-- Rodapé: quem cita o símbolo selecionado -->
-                <Border Grid.Row="2" BorderThickness="0,1,0,0" Padding="26,8"
-                        BorderBrush="{DynamicResource {x:Static local:ThemeKeys.Separator}}"
-                        Visibility="{Binding HasSelection, Converter={StaticResource BoolToVisibility}}">
-                    <DockPanel>
-                        <TextBlock DockPanel.Dock="Left" Text="REFERENCIADO POR" Margin="0,0,12,0"
-                                   Style="{StaticResource SectionLabel}" />
-                        <TextBlock DockPanel.Dock="Left" Text="ninguém" Style="{StaticResource HintText}"
-                                   Visibility="{Binding IsReferencedByNobody, Converter={StaticResource BoolToVisibility}}" />
-                        <ItemsControl ItemsSource="{Binding ReferencedBy}" Focusable="False">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <WrapPanel />
-                                </ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate DataType="{x:Type local:SymbolViewModel}">
-                                    <Button Content="{Binding DisplayName}" Style="{StaticResource LinkChip}"
-                                            ToolTip="Abrir este símbolo"
-                                            Command="{Binding DataContext.NavigateCommand, ElementName=Root}"
-                                            CommandParameter="{Binding}" />
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </DockPanel>
-                </Border>
+                    <!-- ================= O diagrama de quem cita e de quem é citado ================= -->
+                    <GridSplitter x:Name="DiagramSplitter" Grid.Column="1" Width="5"
+                                  HorizontalAlignment="Center" VerticalAlignment="Stretch" Background="Transparent" />
+
+                    <Border x:Name="DiagramPanel" Grid.Column="2" BorderThickness="1,0,0,0"
+                            Background="{DynamicResource {x:Static local:ThemeKeys.PanelBackground}}"
+                            BorderBrush="{DynamicResource {x:Static local:ThemeKeys.Separator}}">
+                        <local:NeighborhoodDiagram />
+                    </Border>
+                </Grid>
             </Grid>
-
-            <!-- ================= Direita: diagrama de quem cita e de quem é citado ================= -->
-            <GridSplitter x:Name="DiagramSplitter" Grid.Column="3" Width="5"
-                          HorizontalAlignment="Center" VerticalAlignment="Stretch" Background="Transparent" />
-
-            <Border x:Name="DiagramPanel" Grid.Column="4" BorderThickness="1,0,0,0"
-                    Background="{DynamicResource {x:Static local:ThemeKeys.PanelBackground}}"
-                    BorderBrush="{DynamicResource {x:Static local:ThemeKeys.Separator}}">
-                <local:NeighborhoodDiagram />
-            </Border>
         </Grid>
     </AdornerDecorator>
 </UserControl>

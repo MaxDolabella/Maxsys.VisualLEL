@@ -3,6 +3,7 @@
     <File Path=".gitignore" />
     <File Path="CLAUDE.md" />
     <File Path="README.md" />
+    <File Path="docs/BACKLOG.md" />
     <File Path="docs/DESIGN.md" />
     <File Path="docs/GERAR-LEL-COM-IA.md" />
     <File Path="docs/TESTE-MANUAL.md" />

@@ -25,7 +25,8 @@ src/Maxsys.VisualLEL/         VSIX, net472
   VisualLelPackage.cs / .vsct / PackageGuids.cs / PackageIds.cs / VSPackage.resx
   Editor/       LexiconEditorFactory e LexiconEditorPane (integração com o VS),
                 LexiconEditorControl + view models (tela WPF),
-                LinkTextBox + LinkUnderlineAdorner (caixa de texto com links),
+                LinkTextBox + LinkUnderlineAdorner (caixa de texto com links, na edição),
+                LinkedTextBlock (texto com links de um clique, na leitura),
                 NeighborhoodDiagram + DiagramConnectors (diagrama de quem cita quem)
   Commands/     AddLexiconCommand, ValidateLexiconCommand
   Dialogs/      NameDialog
@@ -101,6 +102,13 @@ onde cada caractere está na tela (`GetRectFromCharacterIndex`). Texto, cursor, 
 desfazer continuam 100% nativos.
 
 Consequência assumida: o link é marcado só pelo sublinhado colorido; o texto não muda de cor.
+
+**Leitura e edição.** A coluna do símbolo tem duas telas sobrepostas, e
+`LexiconEditorViewModel.IsEditing` decide qual aparece: a ficha de leitura (padrão) ou o
+formulário. Trocar de símbolo sempre volta para a leitura. Não existe cópia de trabalho: o
+formulário altera o modelo direto, como antes, e "Concluir" só troca de tela. Na leitura, os
+textos são `LinkedTextBlock`: um `TextBlock` montado com pedaços de texto e `Hyperlink`, a
+partir dos mesmos `TermMatch` que a caixa de edição usa para sublinhar.
 
 O Ctrl+clique e o menu de contexto fazem o caminho inverso: perguntam à caixa qual
 caractere está sob o mouse (`GetCharacterIndexFromPoint`) e procuram o `TermMatch` que o contém.

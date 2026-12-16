@@ -6,13 +6,16 @@ using System.Windows.Input;
 
 namespace Maxsys.VisualLEL.Editor;
 
-/// <summary>A tela do editor de léxico: lista de símbolos à esquerda, formulário à direita.</summary>
+/// <summary>
+/// A tela do editor de léxico: lista de símbolos à esquerda, a ficha do símbolo no meio (para
+/// ler ou, depois de "Editar", para alterar) e o diagrama à direita.
+/// </summary>
 public partial class LexiconEditorControl : UserControl
 {
     private LexiconEditorViewModel? _viewModel;
 
-    /// <summary>Largura da coluna do diagrama antes de ser escondida.</summary>
-    private GridLength _diagramWidth;
+    /// <summary>Largura da coluna do símbolo antes de o diagrama ser escondido.</summary>
+    private GridLength _symbolColumnWidth;
 
     public LexiconEditorControl()
     {
@@ -38,8 +41,8 @@ public partial class LexiconEditorControl : UserControl
     /// <summary>Símbolo recém-criado: foco no Nome com o texto selecionado, pronto para digitar por cima.</summary>
     private void OnFocusNameRequested(object? sender, EventArgs e)
     {
-        // Força a tela a se arrumar já: se o formulário estava escondido (nenhum símbolo
-        // selecionado), a caixa ainda não aceitaria o foco.
+        // Força a tela a se arrumar já: o formulário acabou de aparecer no lugar da ficha de
+        // leitura, e antes disso a caixa ainda não aceitaria o foco.
         UpdateLayout();
 
         NameBox.Focus();
@@ -69,26 +72,47 @@ public partial class LexiconEditorControl : UserControl
     }
 
     /// <summary>
-    /// Mostra ou esconde a coluna do diagrama. Ao esconder, guarda a largura que a pessoa
-    /// tinha deixado, para devolver igual quando ela mostrar de novo.
+    /// Mostra ou esconde o diagrama. Com ele à vista, a coluna do símbolo tem largura fixa e o
+    /// diagrama fica com o resto; escondido, a coluna do símbolo ocupa tudo. A largura que a
+    /// pessoa tinha deixado é guardada para voltar igual.
     /// </summary>
     private void OnToggleDiagramClick(object sender, RoutedEventArgs e)
     {
         bool isShowing = DiagramPanel.Visibility == Visibility.Visible;
+        var wholeSpace = new GridLength(1, GridUnitType.Star);
 
         if (isShowing)
         {
-            _diagramWidth = DiagramColumn.Width;
+            _symbolColumnWidth = SymbolColumn.Width;
+            SymbolColumn.Width = wholeSpace;
             DiagramColumn.Width = new GridLength(0);
             DiagramPanel.Visibility = Visibility.Collapsed;
             DiagramSplitter.Visibility = Visibility.Collapsed;
         }
         else
         {
-            DiagramColumn.Width = _diagramWidth;
+            SymbolColumn.Width = _symbolColumnWidth;
+            DiagramColumn.Width = wholeSpace;
             DiagramPanel.Visibility = Visibility.Visible;
             DiagramSplitter.Visibility = Visibility.Visible;
         }
+    }
+
+    /// <summary>Dois cliques na ficha de leitura abrem a edição, igual ao botão "Editar".</summary>
+    private void OnDetailsMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ClickCount == 2)
+        {
+            _viewModel?.EditCommand.Execute(null);
+            e.Handled = true;
+        }
+    }
+
+    /// <summary>"Concluir": confirma o que ainda está pendente nas caixas e volta para a leitura.</summary>
+    private void OnFinishEditingClick(object sender, RoutedEventArgs e)
+    {
+        CommitPendingEdits();
+        _viewModel?.FinishEditingCommand.Execute(null);
     }
 
     private void CommitPendingSynonym()
