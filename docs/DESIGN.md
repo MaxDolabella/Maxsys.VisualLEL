@@ -15,6 +15,7 @@ src/Maxsys.VisualLEL.Core/    netstandard2.0, sem dependência do VS nem do WPF
   Storage/      LexiconSerializer (JSON), LexiconFile (disco)
   Validation/   LexiconValidator e seus tipos
   Editing/      LexiconEditor (criar, apagar, renomear), NavigationHistory (voltar/avançar)
+  Export/       HtmlExporter (o léxico como uma página HTML única)
   Naming/       IdentifierNaming (termo do léxico → identificador de C# em cada convenção)
   Completion/   CompletionCatalog (as sugestões), LexiconFolder (acha os .lel de uma pasta),
                 CompletionCatalogCache (guarda em memória e observa a pasta)

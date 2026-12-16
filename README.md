@@ -176,6 +176,20 @@ Detalhes da conversão: a pontuação e o hífen separam palavras ("guarda-chuva
 `GuardaChuva`); nome que começa por número ganha `_` ("3 vias" → `_3Vias`); e nome que daria
 uma palavra reservada sai com `@` ("Base" numa variável → `@base`).
 
+## Exportar HTML
+
+O botão **Exportar HTML**, na barra de cima do editor, gera uma página com o léxico inteiro
+para quem não tem o Visual Studio. Você escolhe onde gravar e a página abre no navegador.
+
+- **Um arquivo só**, sem dependências: pode ir por e-mail ou para uma pasta compartilhada.
+- À esquerda, o índice dos símbolos com uma caixa de busca (nome ou sinônimo); à direita, cada
+  símbolo com tipo, sinônimos, noções, impactos e "Referenciado por".
+- Os links entre símbolos seguem as mesmas regras do editor, inclusive os links desfeitos à mão.
+- A página acompanha o tema claro ou escuro de quem abre, e imprime sem o índice.
+- Vai para a página **o que está na tela**, mesmo que você ainda não tenha salvo o `.lel`.
+
+O diagrama não vai para a página.
+
 ## O arquivo `.lel`
 
 É JSON, feito para dar diff limpo no git: símbolos em ordem alfabética, propriedades em

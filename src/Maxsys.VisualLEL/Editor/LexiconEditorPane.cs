@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Text;
+using Maxsys.VisualLEL.Export;
 using Maxsys.VisualLEL.Model;
 using Maxsys.VisualLEL.Storage;
 using Maxsys.VisualLEL.Validation;
@@ -465,8 +467,62 @@ public sealed class LexiconEditorPane : WindowPane,
             ThreadHelper.ThrowIfNotOnUIThread();
             ValidateAndReport(showErrorList: true);
         };
+        viewModel.ExportHtmlRequested += (_, __) =>
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            ExportHtml();
+        };
 
         return viewModel;
+    }
+
+    /// <summary>
+    /// "Exportar HTML": pergunta onde gravar, gera a página e a abre no navegador. Exporta o
+    /// que está na tela, mesmo que ainda não tenha sido salvo no <c>.lel</c>.
+    /// </summary>
+    private void ExportHtml()
+    {
+        ThreadHelper.ThrowIfNotOnUIThread();
+
+        // O nome ou o sinônimo que ainda está sendo digitado também entra na página.
+        _control.CommitPendingEdits();
+
+        var dialog = new Microsoft.Win32.SaveFileDialog
+        {
+            Title = "Exportar léxico para HTML",
+            Filter = "Página HTML (*.html)|*.html",
+            DefaultExt = ".html",
+            AddExtension = true,
+            OverwritePrompt = true,
+            FileName = Path.GetFileNameWithoutExtension(_filePath) + ".html",
+            InitialDirectory = Path.GetDirectoryName(_filePath),
+        };
+
+        if (dialog.ShowDialog() != true)
+        {
+            return;
+        }
+
+        try
+        {
+            File.WriteAllText(dialog.FileName, HtmlExporter.Export(_viewModel.Lexicon), new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+        }
+        catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException)
+        {
+            ShowError("Não foi possível gravar a página: " + exception.Message);
+            return;
+        }
+
+        try
+        {
+            // UseShellExecute: abre com o programa padrão do Windows para .html (o navegador).
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(dialog.FileName) { UseShellExecute = true });
+        }
+        catch (Exception exception) when (exception is System.ComponentModel.Win32Exception || exception is InvalidOperationException)
+        {
+            // A página foi gravada; só não deu para abri-la sozinha.
+            ShowError("A página foi gravada em " + dialog.FileName + ", mas não foi possível abri-la: " + exception.Message);
+        }
     }
 
     private void ShowError(string message)

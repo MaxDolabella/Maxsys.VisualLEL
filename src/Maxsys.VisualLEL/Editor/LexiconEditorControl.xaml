@@ -335,6 +335,9 @@
                     <Button DockPanel.Dock="Right" Content="Diagrama" Style="{StaticResource FlatButton}"
                             ToolTip="Mostra ou esconde o diagrama"
                             Click="OnToggleDiagramClick" />
+                    <Button DockPanel.Dock="Right" Content="Exportar HTML" Style="{StaticResource FlatButton}"
+                            ToolTip="Gera uma página com o léxico inteiro, para quem não tem o Visual Studio"
+                            Command="{Binding ExportHtmlCommand}" />
                     <Button DockPanel.Dock="Right" Content="Validar" Style="{StaticResource FlatButton}"
                             ToolTip="Confere o léxico e mostra os problemas na Error List"
                             Command="{Binding ValidateCommand}" />

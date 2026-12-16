@@ -53,6 +53,7 @@ public sealed class LexiconEditorViewModel : ViewModelBase
         AddSymbolCommand = new RelayCommand(AddSymbol);
         DeleteSymbolCommand = new RelayCommand(DeleteSelectedSymbol, () => SelectedSymbol != null);
         ValidateCommand = new RelayCommand(() => ValidateRequested?.Invoke(this, EventArgs.Empty));
+        ExportHtmlCommand = new RelayCommand(() => ExportHtmlRequested?.Invoke(this, EventArgs.Empty));
         GoBackCommand = new RelayCommand(GoBack, () => _history.CanGoBack);
         GoForwardCommand = new RelayCommand(GoForward, () => _history.CanGoForward);
         EditCommand = new RelayCommand(() => IsEditing = true, () => SelectedSymbol != null);
@@ -71,6 +72,9 @@ public sealed class LexiconEditorViewModel : ViewModelBase
 
     /// <summary>O usuário clicou em "Validar".</summary>
     public event EventHandler? ValidateRequested;
+
+    /// <summary>O usuário clicou em "Exportar HTML".</summary>
+    public event EventHandler? ExportHtmlRequested;
 
     /// <summary>A tela deve pôr o foco na caixa Nome, com o texto selecionado (símbolo recém-criado).</summary>
     public event EventHandler? FocusNameRequested;
@@ -192,6 +196,8 @@ public sealed class LexiconEditorViewModel : ViewModelBase
     public ICommand DeleteSymbolCommand { get; }
 
     public ICommand ValidateCommand { get; }
+
+    public ICommand ExportHtmlCommand { get; }
 
     public ICommand GoBackCommand { get; }
 
