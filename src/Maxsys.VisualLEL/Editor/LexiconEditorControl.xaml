@@ -105,7 +105,7 @@
             <Setter Property="Background" Value="{DynamicResource {x:Static local:ThemeKeys.InputBackground}}" />
             <Setter Property="BorderBrush" Value="{DynamicResource {x:Static local:ThemeKeys.InputBorder}}" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Padding" Value="7,5" />
+            <Setter Property="Padding" Value="10,7" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="TextBox">
@@ -113,10 +113,18 @@
                                 Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="{TemplateBinding BorderThickness}">
-                            <Grid Margin="{TemplateBinding Padding}">
-                                <TextBlock x:Name="Placeholder" Text="{TemplateBinding Tag}" Margin="2,0"
-                                           IsHitTestVisible="False" Visibility="Collapsed"
-                                           Foreground="{DynamicResource {x:Static local:ThemeKeys.GrayText}}" />
+                            <!--
+                              O Padding da caixa NÃO é aplicado aqui: o próprio TextBox já o repassa à área
+                              de digitação (PART_ContentHost). Aplicar de novo dobrava a folga e deixava o
+                              texto digitado fora de lugar em relação ao texto de dica.
+                            -->
+                            <Grid>
+                                <!-- A dica recebe a mesma folga. Os 2 px a mais são a margem interna do texto do TextBox. -->
+                                <Border Padding="{TemplateBinding Padding}" IsHitTestVisible="False">
+                                    <TextBlock x:Name="Placeholder" Text="{TemplateBinding Tag}" Margin="2,0"
+                                               VerticalAlignment="Center" Visibility="Collapsed"
+                                               Foreground="{DynamicResource {x:Static local:ThemeKeys.GrayText}}" />
+                                </Border>
                                 <ScrollViewer x:Name="PART_ContentHost" />
                             </Grid>
                         </Border>
@@ -168,7 +176,7 @@
 
         <!-- Cartão de uma noção ou impacto: caixa maior, com folga à direita para o "×". -->
         <Style x:Key="DescriptionBox" TargetType="TextBox" BasedOn="{StaticResource InputBox}">
-            <Setter Property="Padding" Value="10,8,30,8" />
+            <Setter Property="Padding" Value="16,12,34,12" />
             <Setter Property="MinHeight" Value="40" />
         </Style>
 
@@ -478,7 +486,7 @@
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
                                     <!-- O que for digitado aqui vira etiqueta com Enter ou ao sair da caixa (code-behind). -->
-                                    <TextBox x:Name="SynonymBox" Width="190" Margin="0,2,0,2" Padding="9,3"
+                                    <TextBox x:Name="SynonymBox" Width="190" Margin="0,2,0,2" Padding="12,5"
                                              Style="{StaticResource InputBox}" Tag="+ adicionar sinônimo"
                                              Text="{Binding NewSynonymText, UpdateSourceTrigger=PropertyChanged}"
                                              LostFocus="OnSynonymBoxLostFocus"
