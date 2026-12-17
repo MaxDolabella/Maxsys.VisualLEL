@@ -1,0 +1,96 @@
+{
+  "name": "visual-lel",
+  "displayName": "Visual LEL",
+  "description": "Editor do léxico do domínio (LEL): símbolos com noções e impactos, links automáticos entre eles, validação e sugestões no C#.",
+  "version": "0.1.0",
+  "publisher": "maxsys",
+  "private": true,
+  "license": "UNLICENSED",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "main": "./out/extension.js",
+  "activationEvents": [
+    "onLanguage:csharp"
+  ],
+  "contributes": {
+    "customEditors": [
+      {
+        "viewType": "maxsys.visualLel.editor",
+        "displayName": "Visual LEL",
+        "selector": [
+          {
+            "filenamePattern": "*.lel"
+          }
+        ],
+        "priority": "default"
+      }
+    ],
+    "languages": [
+      {
+        "id": "json",
+        "extensions": [
+          ".lel"
+        ]
+      }
+    ],
+    "commands": [
+      {
+        "command": "visualLel.newLexicon",
+        "title": "Novo léxico (LEL)…",
+        "category": "Visual LEL"
+      },
+      {
+        "command": "visualLel.validate",
+        "title": "Validar léxico",
+        "category": "Visual LEL"
+      },
+      {
+        "command": "visualLel.exportHtml",
+        "title": "Exportar HTML",
+        "category": "Visual LEL"
+      }
+    ],
+    "menus": {
+      "explorer/context": [
+        {
+          "command": "visualLel.newLexicon",
+          "when": "explorerResourceIsFolder",
+          "group": "navigation@20"
+        },
+        {
+          "command": "visualLel.validate",
+          "when": "resourceExtname == .lel",
+          "group": "navigation@20"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "visualLel.validate",
+          "when": "activeCustomEditorId == maxsys.visualLel.editor"
+        },
+        {
+          "command": "visualLel.exportHtml",
+          "when": "activeCustomEditorId == maxsys.visualLel.editor"
+        }
+      ]
+    }
+  },
+  "scripts": {
+    "build:server": "dotnet publish ../src/Maxsys.VisualLEL.Server -c Release -o server --nologo -v q",
+    "compile": "tsc -p .",
+    "watch": "tsc -watch -p .",
+    "build": "npm run build:server && npm run compile",
+    "package": "npm run build && vsce package --no-dependencies",
+    "vscode:prepublish": "npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "@types/vscode": "^1.90.0",
+    "@vscode/vsce": "^3.2.0",
+    "typescript": "^5.6.0"
+  }
+}

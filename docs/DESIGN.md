@@ -32,8 +32,19 @@ src/Maxsys.VisualLEL/         VSIX, net472
   Commands/     AddLexiconCommand, ValidateLexiconCommand
   Dialogs/      NameDialog
   Services/     ErrorListReporter, SolutionExplorerSelection
+src/Maxsys.VisualLEL.Server/  net8.0, programa de console que entrega o Core ao VS Code
+  Program.cs          laço: um pedido JSON por linha na entrada, uma resposta por linha na saída
+  RequestHandler      os pedidos (open, edit, countCitations, exportHtml, createEmpty, complete)
+  LexiconAnalysis     o que a tela mostra: links de cada texto, vizinhos e problemas
+  CompletionRequest   sugestões para o C# (detector + catálogo, os mesmos do VS)
+vscode/                       extensão do VS Code (TypeScript)
+  src/extension.ts              liga tudo: editor, comandos, sugestões no C#
+  src/serverClient.ts           inicia o Server e troca as linhas de JSON com ele
+  src/lexiconEditorProvider.ts  uma sessão por .lel aberto: documento, tela e servidor
+  media/editor.js + editor.css  a tela (webview), em JavaScript puro
 tests/Maxsys.VisualLEL.Core.Tests/           xunit, net8.0
 tests/Maxsys.VisualLEL.CodeAnalysis.Tests/   xunit, net8.0
+tests/Maxsys.VisualLEL.Server.Tests/         xunit, net8.0
 ```
 
 ## Por que o Core é separado
@@ -242,3 +253,43 @@ aceito) e não o empacota; em VS mais novo, o próprio VS redireciona para a ver
 **Testes.** `LexiconCompletionProviderTests` monta uma solution de mentira (`AdhocWorkspace`)
 numa pasta temporária com um `.lel`, registra a peça por MEF e pede a lista ao serviço de
 sugestões do Roslyn: é o mesmo caminho do VS, menos o VS.
+
+## A extensão do VS Code
+
+**O problema.** Extensão de VS Code é escrita em TypeScript e roda em Node; o Core é C#.
+Reescrever as regras de link em TypeScript daria duas implementações para manter iguais.
+
+**A saída.** `Maxsys.VisualLEL.Server` é um programa de console que a extensão inicia
+(`dotnet Maxsys.VisualLEL.Server.dll`) e com quem conversa por texto: cada pedido é uma linha
+de JSON na entrada do programa, cada resposta uma linha na saída. É o mesmo arranjo que as
+extensões de linguagem do VS Code usam (um "language server"), só que com pedidos próprios.
+
+**O servidor não guarda nada.** Todo pedido leva o texto do léxico e a resposta devolve o texto
+novo mais a **análise** (símbolos em ordem, links de cada noção e impacto, vizinhos, problemas).
+Quem guarda o documento é o VS Code. Um pedido de edição é uma operação pequena
+(`setDescription`, `rename`, `unlink`...), aplicada com as mesmas classes que o VSIX usa.
+
+**Editor de texto com outra cara.** O editor é um `CustomTextEditorProvider`: para o VS Code o
+`.lel` continua um documento de texto, e a extensão troca a tela por um webview (uma página
+HTML dentro da aba). Com isso salvar, o aviso de "modificado", o backup de arquivo não salvo e
+o desfazer vêm do VS Code. Cada operação da tela vira uma troca do texto inteiro do documento.
+
+**Quem escreveu?** O documento pode mudar por fora da tela (Ctrl+Z do VS Code, git, o editor de
+texto ao lado). A sessão guarda o último texto que ela mesma escreveu; mudança diferente disso
+faz a tela recarregar do documento.
+
+**Os Ids.** Um `.lel` escrito à mão pode não ter `id` nos símbolos, e a tela precisa de um Id
+fixo para cada um. Ao abrir, o servidor devolve o texto já no formato do editor, com os Ids; a
+sessão usa esse texto (`workingText`) nos pedidos seguintes. O arquivo só muda na primeira edição.
+
+**A caixa com links.** No formulário, cada noção é uma `<textarea>` comum com uma camada atrás
+(`backdrop`) que repete o texto em cor transparente e só desenha os sublinhados. Ctrl+clique e
+botão direito descobrem o link pela posição do sublinhado na tela. A tela espera 300 ms depois
+da última tecla para mandar o texto; antes de gravar, a extensão pede o que estiver pendente.
+
+**Fila.** Os pedidos de uma sessão rodam um de cada vez, na ordem da tela: cada um parte do
+texto que o anterior devolveu.
+
+**Rodar e empacotar.** Na pasta `vscode`: `npm run build` publica o Server em `vscode/server` e
+compila o TypeScript em `vscode/out`; F5 abre um VS Code de teste com a extensão; `npm run
+package` gera o `.vsix`.

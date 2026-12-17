@@ -1,7 +1,11 @@
 # Visual LEL
 
-Extensão para o Visual Studio 2026 que mantém o **léxico do domínio** dentro da solution,
-ao lado do código, e sugere os termos do léxico na hora de dar nome às coisas no C#.
+Extensão para o Visual Studio 2026 e para o VS Code que mantém o **léxico do domínio** dentro
+da solution, ao lado do código, e sugere os termos do léxico na hora de dar nome às coisas no C#.
+
+Este documento descreve o editor no Visual Studio. No VS Code a tela e as regras são as mesmas;
+o que muda (instalar, criar o arquivo, onde aparecem os problemas) está em
+[No VS Code](#no-vs-code).
 
 Um LEL (Léxico Ampliado da Linguagem; em inglês, *Language Extended Lexicon*) é um glossário
 em que cada termo, chamado **símbolo**, tem:
@@ -227,7 +231,33 @@ Os links não aparecem no arquivo: são recalculados a partir do texto toda vez.
 
 `type` aceita `Unclassified`, `Subject`, `Object`, `Verb` e `State`.
 
+## No VS Code
+
+A mesma tela, com as mesmas regras de link, validação e formato de arquivo: o `.lel` feito num
+abre no outro.
+
+**Precisa de:** runtime do .NET 8 ou mais novo instalado (o comando `dotnet` no terminal). As
+regras do léxico rodam num programa .NET que a extensão inicia sozinha.
+
+**Instalar:** na pasta `vscode`, rode `npm install` e `npm run package`. Sai um
+`visual-lel-0.1.0.vsix`; no VS Code, **Extensões > ... > Instalar do VSIX...**.
+
+**Criar um léxico:** botão direito numa pasta do Explorador > **Novo léxico (LEL)…**, ou o
+mesmo comando na paleta (Ctrl+Shift+P). Qualquer arquivo `.lel` abre no editor.
+
+**O que é do VS Code:**
+
+- **Salvar e desfazer** são os do VS Code: Ctrl+S grava, e Ctrl+Z fora de uma caixa de texto
+  desfaz a última alteração do léxico.
+- **Validar** manda os problemas para o painel **Problemas**; cada um aponta para a linha do
+  símbolo no arquivo. Salvar também valida.
+- **Renomear e excluir** perguntam numa caixa do VS Code, com as mesmas opções.
+- **Ver o JSON:** botão direito na aba > **Reabrir Editor Com...** > Editor de Texto.
+- **Sugestões no C#:** aparecem em arquivos `.cs`, com os `.lel` da pasta aberta no VS Code.
+
 ## Para quem vai mexer no código
 
 `CLAUDE.md` (comandos e regras), `docs/DESIGN.md` (arquitetura) e `docs/TESTE-MANUAL.md`
-(roteiro de teste na instância experimental).
+(roteiro de teste na instância experimental). A extensão do VS Code está em `vscode/` e o
+programa .NET que ela usa em `src/Maxsys.VisualLEL.Server`; para rodá-la, abra a pasta `vscode`
+no VS Code e aperte F5.

@@ -1,0 +1,613 @@
+/* Aparência do editor de léxico. As cores vêm do tema do VS Code (variáveis --vscode-*),
+   então a tela acompanha tema claro, escuro e de alto contraste sozinha. */
+
+:root {
+    --lel-border: var(--vscode-panel-border, var(--vscode-widget-border, rgba(128, 128, 128, 0.35)));
+    --lel-muted: var(--vscode-descriptionForeground);
+    --lel-link: var(--vscode-textLink-foreground);
+    --lel-hover: var(--vscode-list-hoverBackground);
+    --lel-cited-by: var(--vscode-charts-blue, #3794ff);
+    --lel-cites: var(--vscode-charts-green, #89d185);
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html, body {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    color: var(--vscode-foreground);
+    background: var(--vscode-editor-background);
+    font-family: var(--vscode-font-family);
+    font-size: var(--vscode-font-size);
+    overflow: hidden;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+#app {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+}
+
+/* ---------------------------------------------------------------- barra de cima */
+
+.toolbar {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 4px 8px;
+    border-bottom: 1px solid var(--lel-border);
+    flex: none;
+}
+
+.toolbar-gap {
+    width: 12px;
+}
+
+.toolbar-fill {
+    flex: 1;
+}
+
+button {
+    font-family: inherit;
+    font-size: inherit;
+    color: inherit;
+    cursor: pointer;
+    border-radius: 3px;
+}
+
+button:focus-visible, .input:focus, .list:focus-visible {
+    outline: 1px solid var(--vscode-focusBorder);
+    outline-offset: -1px;
+}
+
+button.flat {
+    background: transparent;
+    border: 1px solid transparent;
+    padding: 3px 8px;
+}
+
+button.flat:hover:not(:disabled) {
+    background: var(--vscode-toolbar-hoverBackground, var(--lel-hover));
+}
+
+button.flat:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+button.flat.pressed {
+    background: var(--vscode-toolbar-activeBackground, var(--lel-hover));
+    border-color: var(--lel-border);
+}
+
+button.outline {
+    background: transparent;
+    border: 1px solid var(--vscode-button-border, var(--lel-border));
+    padding: 4px 12px;
+}
+
+button.outline:hover {
+    background: var(--lel-hover);
+}
+
+button.icon {
+    background: transparent;
+    border: none;
+    padding: 0 4px;
+    color: var(--lel-muted);
+    line-height: 1;
+}
+
+button.icon:hover {
+    color: var(--vscode-foreground);
+}
+
+.input {
+    font-family: inherit;
+    font-size: inherit;
+    color: var(--vscode-input-foreground);
+    background: var(--vscode-input-background);
+    border: 1px solid var(--vscode-input-border, var(--lel-border));
+    border-radius: 3px;
+    padding: 4px 6px;
+}
+
+.input::placeholder {
+    color: var(--vscode-input-placeholderForeground);
+}
+
+.hint {
+    color: var(--lel-muted);
+    margin: 0;
+}
+
+.placeholder {
+    padding: 24px 16px;
+}
+
+/* ---------------------------------------------------------------- três colunas */
+
+.main {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+}
+
+.left {
+    display: flex;
+    flex-direction: column;
+    width: 230px;
+    flex: none;
+    border-right: 1px solid var(--lel-border);
+    padding: 8px;
+    gap: 6px;
+}
+
+.list {
+    flex: 1;
+    overflow-y: auto;
+    min-height: 0;
+}
+
+.list-item {
+    display: flex;
+    align-items: center;
+    padding: 3px 8px;
+    border-radius: 3px;
+    cursor: pointer;
+    user-select: none;
+}
+
+.list-item:hover {
+    background: var(--lel-hover);
+}
+
+.list-item.selected {
+    background: var(--vscode-list-inactiveSelectionBackground);
+    color: var(--vscode-list-inactiveSelectionForeground, inherit);
+}
+
+.list:focus .list-item.selected, .list:focus-within .list-item.selected {
+    background: var(--vscode-list-activeSelectionBackground);
+    color: var(--vscode-list-activeSelectionForeground);
+}
+
+.list-name {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.list-marker {
+    margin-left: 6px;
+    color: var(--vscode-editorWarning-foreground, #cca700);
+}
+
+.new-symbol {
+    text-align: left;
+}
+
+.center {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+}
+
+.detail-scroll {
+    flex: 1;
+    overflow-y: auto;
+    min-height: 0;
+}
+
+.detail {
+    max-width: 820px;
+    padding: 16px 24px 24px;
+}
+
+.footer {
+    flex: none;
+    border-top: 1px solid var(--lel-border);
+    padding: 8px 24px 10px;
+    max-height: 30%;
+    overflow-y: auto;
+}
+
+.splitter {
+    width: 5px;
+    flex: none;
+    cursor: col-resize;
+    border-left: 1px solid var(--lel-border);
+}
+
+.splitter:hover {
+    background: var(--vscode-sash-hoverBorder, var(--vscode-focusBorder));
+}
+
+.diagram {
+    width: 360px;
+    flex: none;
+    overflow: auto;
+    padding: 10px 12px;
+}
+
+/* ---------------------------------------------------------------- ficha e formulário */
+
+.card-header, .form-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.card-title {
+    flex: 1;
+    margin: 0;
+    font-size: 1.7em;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.type-chip {
+    display: inline-block;
+    margin-top: 6px;
+    padding: 1px 8px;
+    border: 1px solid var(--lel-border);
+    border-radius: 10px;
+    color: var(--lel-muted);
+    font-size: 0.9em;
+}
+
+.also {
+    margin-top: 6px;
+}
+
+.issue-box {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+    padding: 6px 10px;
+    border: 1px solid var(--vscode-inputValidation-warningBorder, var(--lel-border));
+    background: var(--vscode-inputValidation-warningBackground, transparent);
+    border-radius: 3px;
+}
+
+.issue-text {
+    white-space: pre-wrap;
+}
+
+.section-title {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin-top: 20px;
+    margin-bottom: 6px;
+}
+
+.section-label {
+    font-size: 0.85em;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    color: var(--lel-muted);
+}
+
+.field-label {
+    margin-top: 16px;
+    margin-bottom: 4px;
+}
+
+.read-list {
+    margin: 0;
+    padding-left: 20px;
+}
+
+.read-list li {
+    margin-bottom: 5px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.empty-list {
+    font-style: italic;
+}
+
+.link {
+    color: var(--lel-link);
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.link:hover {
+    color: var(--vscode-textLink-activeForeground, var(--lel-link));
+}
+
+.unlinked {
+    text-decoration: underline dotted var(--lel-muted);
+    text-underline-offset: 3px;
+}
+
+.title-box {
+    display: block;
+    width: 100%;
+    margin-top: 10px;
+    font-size: 1.5em;
+    font-weight: 600;
+}
+
+.type-select {
+    min-width: 180px;
+}
+
+.chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+}
+
+.chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 1px 4px 1px 8px;
+    border: 1px solid var(--lel-border);
+    border-radius: 10px;
+}
+
+.synonym-box {
+    width: 170px;
+}
+
+.link-chip {
+    background: transparent;
+    border: 1px solid var(--lel-border);
+    border-radius: 10px;
+    padding: 1px 10px;
+    color: var(--lel-link);
+}
+
+.link-chip:hover {
+    background: var(--lel-hover);
+}
+
+.unlinked-section {
+    margin-top: 20px;
+}
+
+.section-toggle {
+    padding-left: 0;
+    font-size: 0.85em;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    color: var(--lel-muted);
+}
+
+.load-error p {
+    margin: 0 0 10px;
+}
+
+/* ---------------------------------------------------------------- caixa de noção/impacto
+   A caixa de texto fica por cima, com fundo transparente. Por baixo, a camada "backdrop"
+   repete o mesmo texto em cor invisível e só desenha o sublinhado dos links. Para os
+   sublinhados caírem embaixo das palavras certas, as duas PRECISAM ter a mesma fonte, o
+   mesmo espaçamento e a mesma quebra de linha: por isso as regras compartilhadas abaixo. */
+
+.description-box {
+    position: relative;
+    margin-bottom: 6px;
+    background: var(--vscode-input-background);
+    border: 1px solid var(--vscode-input-border, var(--lel-border));
+    border-radius: 3px;
+}
+
+.description-box:focus-within {
+    border-color: var(--vscode-focusBorder);
+}
+
+.description-text, .backdrop {
+    margin: 0;
+    padding: 5px 28px 5px 7px;
+    border: none;
+    font-family: var(--vscode-font-family);
+    font-size: var(--vscode-font-size);
+    line-height: 1.5;
+    letter-spacing: normal;
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+    word-break: normal;
+}
+
+.backdrop {
+    position: absolute;
+    inset: 0;
+    color: transparent;
+    pointer-events: none;
+    overflow: hidden;
+}
+
+.description-text {
+    position: relative;
+    display: block;
+    width: 100%;
+    resize: none;
+    overflow: hidden;
+    outline: none;
+    background: transparent;
+    color: var(--vscode-input-foreground);
+}
+
+.mark-link {
+    text-decoration: underline var(--lel-link);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
+}
+
+.mark-unlinked {
+    text-decoration: underline dotted var(--lel-muted);
+    text-underline-offset: 3px;
+}
+
+.description-box .remove {
+    position: absolute;
+    top: 5px;
+    right: 4px;
+    font-size: 1.1em;
+}
+
+/* ---------------------------------------------------------------- menu de contexto */
+
+.menu {
+    position: fixed;
+    z-index: 10;
+    min-width: 140px;
+    padding: 4px 0;
+    background: var(--vscode-menu-background, var(--vscode-editorWidget-background));
+    color: var(--vscode-menu-foreground, var(--vscode-foreground));
+    border: 1px solid var(--vscode-menu-border, var(--lel-border));
+    border-radius: 4px;
+    box-shadow: 0 2px 8px var(--vscode-widget-shadow, rgba(0, 0, 0, 0.35));
+}
+
+.menu-item {
+    padding: 4px 16px;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.menu-item:hover {
+    background: var(--vscode-menu-selectionBackground, var(--lel-hover));
+    color: var(--vscode-menu-selectionForeground, inherit);
+}
+
+/* ---------------------------------------------------------------- diagrama */
+
+.legend {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8em;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    margin-bottom: 10px;
+}
+
+.legend-left {
+    color: var(--lel-cited-by);
+}
+
+.legend-right {
+    color: var(--lel-cites);
+}
+
+.graph {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 28px;
+    min-height: 120px;
+}
+
+.wires {
+    position: absolute;
+    top: 0;
+    left: 0;
+    pointer-events: none;
+    overflow: visible;
+}
+
+.graph-column {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex: 1;
+    min-width: 0;
+}
+
+.side-left {
+    align-items: flex-start;
+}
+
+.side-center {
+    align-items: center;
+    flex: none;
+    max-width: 34%;
+}
+
+.side-right {
+    align-items: flex-end;
+}
+
+.node {
+    position: relative;
+    max-width: 100%;
+    padding: 4px 9px;
+    border: 1px solid var(--lel-border);
+    border-radius: 4px;
+    background: var(--vscode-editorWidget-background, var(--vscode-editor-background));
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.neighbor-node {
+    cursor: pointer;
+}
+
+.neighbor-node:hover {
+    border-color: var(--vscode-focusBorder);
+}
+
+.side-left .neighbor-node {
+    border-left: 3px solid var(--lel-cited-by);
+}
+
+.side-right .neighbor-node {
+    border-right: 3px solid var(--lel-cites);
+}
+
+.center-node {
+    font-weight: 600;
+    border-width: 2px;
+    border-color: var(--vscode-focusBorder);
+    white-space: normal;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+.wire {
+    fill: none;
+    stroke-width: 1.4;
+}
+
+.wire-left {
+    stroke: var(--lel-cited-by);
+}
+
+.wire-right {
+    stroke: var(--lel-cites);
+}
+
+.head-left {
+    fill: var(--lel-cited-by);
+}
+
+.head-right {
+    fill: var(--lel-cites);
+}
+
+.isolated {
+    margin-top: 14px;
+    text-align: center;
+}

@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <RootNamespace>Maxsys.VisualLEL.Server</RootNamespace>
+    <!--
+      Programa de console que entrega o Core para quem não é .NET. A extensão do VS Code
+      (TypeScript) o inicia e conversa com ele por texto: um pedido em JSON por linha na
+      entrada, uma resposta em JSON por linha na saída. Assim as regras de link, a validação
+      e o formato do arquivo continuam escritos uma vez só, no Core.
+
+      RollForward=LatestMajor: roda no .NET 8 ou em qualquer versão mais nova instalada na
+      máquina (sem isso, quem só tem o .NET 10 não conseguiria abrir um programa do .NET 8).
+    -->
+    <RollForward>LatestMajor</RollForward>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!--
+      O Roslyn (compilador de C# em forma de biblioteca) lê o arquivo .cs para descobrir o
+      que está sendo nomeado. No Visual Studio ele já vem no processo; aqui precisa vir junto.
+      Mesma versão do projeto CodeAnalysis.
+    -->
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.14.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Maxsys.VisualLEL.Core\Maxsys.VisualLEL.Core.csproj" />
+    <ProjectReference Include="..\Maxsys.VisualLEL.CodeAnalysis\Maxsys.VisualLEL.CodeAnalysis.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Maxsys.VisualLEL.Server.Tests" />
+  </ItemGroup>
+
+</Project>

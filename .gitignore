@@ -480,3 +480,9 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# Extensão do VS Code: dependências, JavaScript compilado, servidor publicado e pacote
+vscode/node_modules/
+vscode/out/
+vscode/server/
+*.vsix

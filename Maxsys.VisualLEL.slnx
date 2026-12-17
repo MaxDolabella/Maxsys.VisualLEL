@@ -14,6 +14,7 @@
   <Folder Name="/src/">
     <Project Path="src/Maxsys.VisualLEL.CodeAnalysis/Maxsys.VisualLEL.CodeAnalysis.csproj" />
     <Project Path="src/Maxsys.VisualLEL.Core/Maxsys.VisualLEL.Core.csproj" />
+    <Project Path="src/Maxsys.VisualLEL.Server/Maxsys.VisualLEL.Server.csproj" />
     <Project Path="src/Maxsys.VisualLEL/Maxsys.VisualLEL.csproj">
       <Deploy Solution="Debug|*" />
     </Project>
@@ -21,5 +22,6 @@
   <Folder Name="/tests/">
     <Project Path="tests/Maxsys.VisualLEL.CodeAnalysis.Tests/Maxsys.VisualLEL.CodeAnalysis.Tests.csproj" />
     <Project Path="tests/Maxsys.VisualLEL.Core.Tests/Maxsys.VisualLEL.Core.Tests.csproj" />
+    <Project Path="tests/Maxsys.VisualLEL.Server.Tests/Maxsys.VisualLEL.Server.Tests.csproj" />
   </Folder>
 </Solution>
