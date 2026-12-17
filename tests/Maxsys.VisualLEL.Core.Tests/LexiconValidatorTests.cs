@@ -8,14 +8,14 @@ namespace Maxsys.VisualLEL.Tests;
 
 public class ReferenceGraphTests
 {
-    /// <summary>Fogo e Parede se citam; Brigadista tem o único "fogo" desfeito; Rescaldo é solto.</summary>
+    /// <summary>Fogo e Parede se citam; Brigadista tem o link de "fogo" desfeito; Rescaldo é solto.</summary>
     private static Lexicon Sample()
     {
         var lexicon = new Lexicon();
         lexicon.Add("Fogo", notion: "Queima a Parede. O fogo é quente.");
         lexicon.Add("Parede", notion: "Segura o fogo e o Fogo.");
         Symbol brigadista = lexicon.Add("Brigadista", notion: "Apaga o fogo.");
-        brigadista.Notions[0].Unlinked.Add(new TextSpan(8, 4));
+        brigadista.Unlinked.Add("fogo");
         lexicon.Add("Rescaldo", notion: "Fim.");
         return lexicon;
     }

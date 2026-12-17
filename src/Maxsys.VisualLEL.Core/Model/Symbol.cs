@@ -21,6 +21,12 @@ public sealed class Symbol
 
     public List<Description> Impacts { get; } = new();
 
+    /// <summary>
+    /// Termos (nome ou sinônimo de outro símbolo) cujo link o usuário desfez à mão: nas noções
+    /// e nos impactos deste símbolo eles ficam como texto comum (regra 7 do localizador).
+    /// </summary>
+    public List<string> Unlinked { get; } = new();
+
     /// <summary>Noções e depois impactos, na ordem do cadastro.</summary>
     public IEnumerable<Description> AllDescriptions => Notions.Concat(Impacts);
 }

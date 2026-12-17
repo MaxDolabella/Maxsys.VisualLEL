@@ -99,34 +99,43 @@ public class SymbolLocatorTests
         Assert.Empty(Locate(Lex(), "o fogo"));
     }
 
-    // Regra 7. No texto "o fogo e o fogo", "fogo" está nas posições 2 e 11.
+    // Regra 7: o link é desfeito pelo termo, para o texto inteiro.
 
     [Fact]
-    public void Unlinked_span_only_affects_that_occurrence()
+    public void Unlinked_term_affects_every_occurrence_ignoring_case_and_accents()
     {
-        string[] kinds = Kinds(Fire, "o fogo e o fogo", owner: null, new TextSpan(2, 4));
+        string[] kinds = Kinds(Fire, "o fogo e o FOGO", owner: null, "Fogo");
 
-        Assert.Equal(new[] { "fogo:Unlinked", "fogo:Link" }, kinds);
+        Assert.Equal(new[] { "fogo:Unlinked", "FOGO:Unlinked" }, kinds);
     }
 
     [Fact]
     public void Unlinked_compound_does_not_fall_apart()
     {
-        string[] kinds = Kinds(Fire, "a parede de fogo", owner: null, new TextSpan(2, 14));
+        string[] kinds = Kinds(Fire, "a parede de fogo", owner: null, "Parede de fogo");
 
         Assert.Equal(new[] { "parede de fogo:Unlinked" }, kinds);
     }
 
     [Fact]
-    public void Span_that_matches_no_term_is_ignored()
+    public void Unlinked_term_does_not_affect_other_terms()
     {
-        Assert.Equal(new[] { "fogo:Link" }, Kinds(Fire, "o fogo", owner: null, new TextSpan(0, 3)));
+        // Desfazer "Parede de fogo" não desfaz o sinônimo "Paredes de fogo" nem o símbolo "Fogo".
+        string[] kinds = Kinds(Fire, "as paredes de fogo e o fogo", owner: null, "Parede de fogo");
+
+        Assert.Equal(new[] { "paredes de fogo:Link", "fogo:Link" }, kinds);
     }
 
     [Fact]
-    public void Span_covering_only_part_of_a_compound_is_ignored()
+    public void Unlinked_text_that_is_no_term_is_ignored()
     {
-        // O registro aponta só a palavra "fogo", mas o termo casado ali é "parede de fogo".
-        Assert.Equal(new[] { "parede de fogo:Link" }, Kinds(Fire, "a parede de fogo", owner: null, new TextSpan(12, 4)));
+        Assert.Equal(new[] { "fogo:Link" }, Kinds(Fire, "o fogo", owner: null, "o fogo"));
+    }
+
+    [Fact]
+    public void Unlinked_term_does_not_affect_a_compound_that_contains_it()
+    {
+        // "Fogo" está desfeito, mas o termo casado ali é "parede de fogo".
+        Assert.Equal(new[] { "parede de fogo:Link" }, Kinds(Fire, "a parede de fogo", owner: null, "Fogo"));
     }
 }

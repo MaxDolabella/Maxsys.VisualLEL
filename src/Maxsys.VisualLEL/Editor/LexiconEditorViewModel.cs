@@ -305,6 +305,12 @@ public sealed class LexiconEditorViewModel : ViewModelBase
             }
         }
 
+        if (updateTexts)
+        {
+            // O nome antigo também foi trocado nas listas de links desfeitos.
+            RefreshUnlinkedLists();
+        }
+
         OnTermsChanged();
     }
 
@@ -327,20 +333,30 @@ public sealed class LexiconEditorViewModel : ViewModelBase
     }
 
     /// <summary>
-    /// Descarta, no léxico inteiro, os registros de link desfeito que não apontam mais para um
-    /// termo. Chamado antes de gravar, para o arquivo não carregar registro morto.
+    /// Descarta, no léxico inteiro, os links desfeitos cujo termo não é mais nome nem sinônimo
+    /// de outro símbolo. Chamado antes de gravar, para o arquivo não carregar termo morto.
     /// </summary>
-    public void PruneUnlinkedSpans()
+    public void PruneUnlinkedTerms()
     {
+        bool removedAny = false;
+
         foreach (Symbol symbol in Lexicon.Symbols)
         {
-            foreach (Description description in symbol.AllDescriptions)
-            {
-                IReadOnlyList<TermMatch> matches =
-                    SymbolLocator.Locate(description.Text, TermIndex, symbol.Id, description.Unlinked);
+            removedAny |= UnlinkedTerms.Prune(symbol, TermIndex);
+        }
 
-                UnlinkedSpans.Prune(description.Unlinked, matches);
-            }
+        if (removedAny)
+        {
+            RefreshUnlinkedLists();
+        }
+    }
+
+    /// <summary>As listas de links desfeitos do modelo mudaram por fora da tela: refaz as da tela.</summary>
+    private void RefreshUnlinkedLists()
+    {
+        foreach (SymbolViewModel symbol in _allSymbols)
+        {
+            symbol.RefreshUnlinked();
         }
     }
 

@@ -84,8 +84,7 @@ public class HtmlExporterTests
     public void Link_undone_by_hand_stays_plain_text()
     {
         Lexicon lexicon = Fire();
-        Description notion = lexicon.Get("Fogo").Notions[0];
-        notion.Unlinked.Add(new TextSpan(notion.Text.IndexOf("Parede", StringComparison.Ordinal), "Parede".Length));
+        lexicon.Get("Fogo").Unlinked.Add("Parede");
 
         string html = HtmlExporter.Export(lexicon);
 

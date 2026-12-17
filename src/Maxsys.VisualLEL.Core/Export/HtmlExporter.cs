@@ -181,7 +181,7 @@ document.getElementById('filtro').addEventListener('input', function () {
         int position = 0;
 
         // Só "Link" vira link: o próprio símbolo e os links desfeitos à mão ficam como texto comum.
-        IEnumerable<TermMatch> links = SymbolLocator.Locate(text, index, owner.Id, description.Unlinked)
+        IEnumerable<TermMatch> links = SymbolLocator.Locate(text, index, owner.Id, UnlinkedTerms.GetKeys(owner))
             .Where(match => match.Kind == MatchKind.Link);
 
         foreach (TermMatch link in links)

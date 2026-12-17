@@ -17,6 +17,9 @@ public sealed class TermIndex
     // Chave: primeira palavra normalizada. Valor: termos que começam com ela, do mais longo para o mais curto.
     private readonly Dictionary<string, List<Term>> _termsByFirstWord = new(StringComparer.Ordinal);
 
+    // Chave: o termo inteiro normalizado. Valor: o símbolo que ficou com ele.
+    private readonly Dictionary<string, Guid> _ownerByKey = new(StringComparer.Ordinal);
+
     private TermIndex()
     {
     }
@@ -24,16 +27,15 @@ public sealed class TermIndex
     public static TermIndex Build(Lexicon lexicon)
     {
         var index = new TermIndex();
-        var usedKeys = new HashSet<string>(StringComparer.Ordinal);
 
         // A ordem fixa garante que um termo repetido em dois símbolos caia sempre no mesmo.
         foreach (Symbol symbol in lexicon.GetSymbolsInOrder())
         {
-            index.Add(symbol.Name, symbol.Id, isName: true, usedKeys);
+            index.Add(symbol.Name, symbol.Id, isName: true);
 
             foreach (string synonym in symbol.Synonyms)
             {
-                index.Add(synonym, symbol.Id, isName: false, usedKeys);
+                index.Add(synonym, symbol.Id, isName: false);
             }
         }
 
@@ -55,12 +57,21 @@ public sealed class TermIndex
         return string.Join(" ", words);
     }
 
+    /// <summary>
+    /// O símbolo dono do termo com a chave <paramref name="termKey"/> (ver <see cref="GetTermKey"/>),
+    /// ou <c>null</c> se nenhum símbolo tem esse nome ou sinônimo.
+    /// </summary>
+    public Guid? FindOwner(string termKey)
+    {
+        return _ownerByKey.TryGetValue(termKey, out Guid owner) ? owner : null;
+    }
+
     internal IReadOnlyList<Term> GetCandidates(string firstWord)
     {
         return _termsByFirstWord.TryGetValue(firstWord, out List<Term>? terms) ? terms : NoTerms;
     }
 
-    private void Add(string termText, Guid symbolId, bool isName, HashSet<string> usedKeys)
+    private void Add(string termText, Guid symbolId, bool isName)
     {
         string[] words = WordTokenizer.Tokenize(termText ?? "").Select(token => token.Normalized).ToArray();
 
@@ -71,11 +82,13 @@ public sealed class TermIndex
         }
 
         string key = string.Join(" ", words);
-        bool isRepeated = !usedKeys.Add(key);
+        bool isRepeated = _ownerByKey.ContainsKey(key);
         if (isRepeated)
         {
             return;
         }
+
+        _ownerByKey[key] = symbolId;
 
         if (!_termsByFirstWord.TryGetValue(words[0], out List<Term>? terms))
         {
@@ -83,19 +96,23 @@ public sealed class TermIndex
             _termsByFirstWord[words[0]] = terms;
         }
 
-        terms.Add(new Term(words, symbolId, isName));
+        terms.Add(new Term(words, key, symbolId, isName));
     }
 
     internal sealed class Term
     {
-        public Term(string[] words, Guid symbolId, bool isName)
+        public Term(string[] words, string key, Guid symbolId, bool isName)
         {
             Words = words;
+            Key = key;
             SymbolId = symbolId;
             IsName = isName;
         }
 
         public string[] Words { get; }
+
+        /// <summary>As palavras juntas, separadas por espaço: a identidade do termo.</summary>
+        public string Key { get; }
 
         public Guid SymbolId { get; }
 

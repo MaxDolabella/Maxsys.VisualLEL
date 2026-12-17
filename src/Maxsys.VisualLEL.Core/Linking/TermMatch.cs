@@ -1,5 +1,4 @@
 using System;
-using Maxsys.VisualLEL.Model;
 
 namespace Maxsys.VisualLEL.Linking;
 
@@ -30,6 +29,4 @@ public sealed class TermMatch
 
     /// <summary><c>true</c>: casou com o nome do símbolo; <c>false</c>: com um sinônimo.</summary>
     public bool MatchedName { get; }
-
-    public TextSpan Span => new TextSpan(Start, Length);
 }

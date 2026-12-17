@@ -28,11 +28,13 @@ public sealed class ReferenceGraph
 
         foreach (Symbol symbol in lexicon.Symbols)
         {
+            HashSet<string> unlinkedKeys = UnlinkedTerms.GetKeys(symbol);
+
             foreach (Description description in symbol.AllDescriptions)
             {
                 // Distinct: duas citações na mesma descrição contam como uma descrição só.
                 IEnumerable<Guid> citedSymbols = SymbolLocator
-                    .Locate(description.Text, index, symbol.Id, description.Unlinked)
+                    .Locate(description.Text, index, symbol.Id, unlinkedKeys)
                     .Where(match => match.Kind == MatchKind.Link)
                     .Select(match => match.SymbolId)
                     .Distinct();

@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using Maxsys.VisualLEL.Model;
 using Maxsys.VisualLEL.Text;
 
 namespace Maxsys.VisualLEL.Linking;
@@ -16,9 +15,11 @@ public static class SymbolLocator
     /// Quem quer só os links filtra <c>Kind == MatchKind.Link</c>.
     /// </summary>
     /// <param name="ownerSymbolId">Símbolo dono do texto (ele não linka para si mesmo).</param>
-    /// <param name="unlinked">Trechos cujo link o usuário desfez à mão.</param>
+    /// <param name="unlinkedKeys">
+    /// Chaves dos termos cujo link o dono do texto desfez à mão (ver <see cref="UnlinkedTerms.GetKeys"/>).
+    /// </param>
     public static IReadOnlyList<TermMatch> Locate(
-        string text, TermIndex index, Guid ownerSymbolId, IReadOnlyList<TextSpan> unlinked)
+        string text, TermIndex index, Guid ownerSymbolId, ISet<string> unlinkedKeys)
     {
         var matches = new List<TermMatch>();
         IReadOnlyList<WordToken> words = WordTokenizer.Tokenize(text ?? "");
@@ -36,10 +37,10 @@ public static class SymbolLocator
 
             WordToken firstWord = words[position];
             WordToken lastWord = words[position + term.Words.Length - 1];
-            var span = new TextSpan(firstWord.Start, lastWord.End - firstWord.Start);
+            int length = lastWord.End - firstWord.Start;
 
-            MatchKind kind = DecideKind(term, span, ownerSymbolId, unlinked);
-            matches.Add(new TermMatch(span.Start, span.Length, term.SymbolId, kind, term.IsName));
+            MatchKind kind = DecideKind(term, ownerSymbolId, unlinkedKeys);
+            matches.Add(new TermMatch(firstWord.Start, length, term.SymbolId, kind, term.IsName));
 
             // As palavras consumidas não participam de outro link (regra 3).
             position += term.Words.Length;
@@ -81,23 +82,14 @@ public static class SymbolLocator
         return true;
     }
 
-    private static MatchKind DecideKind(
-        TermIndex.Term term, TextSpan span, Guid ownerSymbolId, IReadOnlyList<TextSpan> unlinked)
+    private static MatchKind DecideKind(TermIndex.Term term, Guid ownerSymbolId, ISet<string> unlinkedKeys)
     {
         if (term.SymbolId == ownerSymbolId)
         {
             return MatchKind.Self;
         }
 
-        // Só vale o registro que coincide exatamente com o termo casado (regra 7).
-        foreach (TextSpan unlinkedSpan in unlinked)
-        {
-            if (unlinkedSpan == span)
-            {
-                return MatchKind.Unlinked;
-            }
-        }
-
-        return MatchKind.Link;
+        // Vale o termo inteiro que casou (regra 7): desfazer "Parede" não desfaz "Parede de fogo".
+        return unlinkedKeys.Contains(term.Key) ? MatchKind.Unlinked : MatchKind.Link;
     }
 }

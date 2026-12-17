@@ -34,56 +34,69 @@ public class LexiconEditorTests
     }
 
     [Fact]
-    public void RenameSymbol_updates_texts_and_unlinked_spans()
+    public void RenameSymbol_updates_texts_and_unlinked_terms()
     {
         var lexicon = new Lexicon();
         Symbol fogo = lexicon.Add("Fogo");
         Symbol brigadista = lexicon.Add("Brigadista", notion: "Apaga o fogo e teme o Fogo.");
         Description notion = brigadista.Notions[0];
-        notion.Unlinked.Add(new TextSpan(8, 4)); // o primeiro "fogo"
+        brigadista.Unlinked.Add("fogo");
 
         int replaced = LexiconEditor.RenameSymbol(lexicon, fogo.Id, "Chama viva", updateTexts: true);
 
         Assert.Equal(2, replaced);
         Assert.Equal("Apaga o Chama viva e teme o Chama viva.", notion.Text);
-        Assert.Equal(new[] { new TextSpan(8, 10) }, notion.Unlinked);
+        Assert.Equal(new[] { "Chama viva" }, brigadista.Unlinked);
         Assert.Equal("Chama viva", fogo.Name);
-        Assert.Equal(new[] { "Chama viva:Unlinked", "Chama viva:Link" },
-            Kinds(lexicon, notion.Text, owner: "Brigadista", notion.Unlinked.ToArray()));
+        Assert.Equal(new[] { "Chama viva:Unlinked", "Chama viva:Unlinked" },
+            Kinds(lexicon, notion.Text, owner: "Brigadista", brigadista.Unlinked.ToArray()));
     }
 
     [Fact]
-    public void RenameSymbol_shifts_unlinked_spans_that_come_after()
+    public void RenameSymbol_leaves_other_unlinked_terms_alone()
     {
         var lexicon = new Lexicon();
         Symbol fogo = lexicon.Add("Fogo");
         lexicon.Add("Parede");
         Symbol brigadista = lexicon.Add("Brigadista", notion: "Do fogo para a parede.");
-        brigadista.Notions[0].Unlinked.Add(new TextSpan(15, 6)); // "parede"
+        brigadista.Unlinked.Add("parede");
 
         LexiconEditor.RenameSymbol(lexicon, fogo.Id, "Incêndio", updateTexts: true);
 
         Assert.Equal("Do Incêndio para a parede.", brigadista.Notions[0].Text);
-        Assert.Equal(new[] { new TextSpan(19, 6) }, brigadista.Notions[0].Unlinked);
+        Assert.Equal(new[] { "parede" }, brigadista.Unlinked);
     }
 
     [Fact]
-    public void RenameSymbol_keeps_unlinked_span_when_new_name_has_punctuation_at_the_edges()
+    public void RenameSymbol_keeps_term_unlinked_when_new_name_has_punctuation_at_the_edges()
     {
         var lexicon = new Lexicon();
         Symbol fogo = lexicon.Add("Fogo");
         Symbol brigadista = lexicon.Add("Brigadista", notion: "O fogo arde e a Parede cai.");
         lexicon.Add("Parede");
         Description notion = brigadista.Notions[0];
-        notion.Unlinked.Add(new TextSpan(2, 4)); // "fogo"
-        notion.Unlinked.Add(new TextSpan(16, 6)); // "Parede"
+        brigadista.Unlinked.Add("fogo");
+        brigadista.Unlinked.Add("Parede");
 
         LexiconEditor.RenameSymbol(lexicon, fogo.Id, "(Fogo: chama)", updateTexts: true);
 
         // O termo vai da primeira à última PALAVRA do nome novo: os parênteses ficam de fora.
         Assert.Equal("O (Fogo: chama) arde e a Parede cai.", notion.Text);
         Assert.Equal(new[] { "Fogo: chama:Unlinked", "Parede:Unlinked" },
-            Kinds(lexicon, notion.Text, owner: "Brigadista", notion.Unlinked.ToArray()));
+            Kinds(lexicon, notion.Text, owner: "Brigadista", brigadista.Unlinked.ToArray()));
+    }
+
+    [Fact]
+    public void RenameSymbol_drops_unlinked_term_when_new_name_has_no_words()
+    {
+        var lexicon = new Lexicon();
+        Symbol fogo = lexicon.Add("Fogo");
+        Symbol brigadista = lexicon.Add("Brigadista", notion: "Apaga o fogo.");
+        brigadista.Unlinked.Add("Fogo");
+
+        LexiconEditor.RenameSymbol(lexicon, fogo.Id, "???", updateTexts: true);
+
+        Assert.Empty(brigadista.Unlinked);
     }
 
     [Fact]

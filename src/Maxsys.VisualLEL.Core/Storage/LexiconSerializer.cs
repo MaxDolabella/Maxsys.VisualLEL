@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Maxsys.VisualLEL.Linking;
 using Maxsys.VisualLEL.Model;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
@@ -114,34 +115,15 @@ public static class LexiconSerializer
             [FIELD_IMPACTS] = new JArray(symbol.Impacts.Select(impact => impact.Text)),
         };
 
-        var unlinked = new JArray();
-        AddUnlinked(unlinked, FIELD_NOTIONS, symbol.Notions);
-        AddUnlinked(unlinked, FIELD_IMPACTS, symbol.Impacts);
+        List<string> unlinked = UnlinkedTerms.InOrder(symbol);
 
         // Omitida quando vazia: o arquivo comum não carrega ruído.
         if (unlinked.Count > 0)
         {
-            json["unlinked"] = unlinked;
+            json["unlinked"] = new JArray(unlinked);
         }
 
         return json;
-    }
-
-    private static void AddUnlinked(JArray target, string field, List<Description> descriptions)
-    {
-        for (int item = 0; item < descriptions.Count; item++)
-        {
-            foreach (TextSpan span in descriptions[item].Unlinked.OrderBy(span => span.Start))
-            {
-                target.Add(new JObject
-                {
-                    ["field"] = field,
-                    ["item"] = item,
-                    ["start"] = span.Start,
-                    ["length"] = span.Length,
-                });
-            }
-        }
     }
 
     private static Symbol ReadSymbol(JObject json)
@@ -166,9 +148,9 @@ public static class LexiconSerializer
 
         if (json["unlinked"] is JArray unlinked)
         {
-            foreach (JObject record in unlinked.OfType<JObject>())
+            foreach (JToken entry in unlinked)
             {
-                ReadUnlinked(record, symbol);
+                ReadUnlinked(entry, symbol);
             }
         }
 
@@ -176,10 +158,30 @@ public static class LexiconSerializer
     }
 
     /// <summary>
-    /// Registro inválido é descartado em silêncio (acontece com edição manual do arquivo ou
-    /// conflito de merge). O pior resultado é um link desfeito voltar; nunca um erro ao abrir.
+    /// Lê um item de <c>unlinked</c>. O formato atual é o termo em texto ("Parede"). Arquivo
+    /// gravado por versão antiga traz um registro por posição (<c>field</c>, <c>item</c>,
+    /// <c>start</c>, <c>length</c>): dele se aproveita o texto do trecho apontado, e o próximo
+    /// salvamento já grava o termo. Item inválido é descartado em silêncio (edição manual do
+    /// arquivo, conflito de merge): o pior resultado é um link desfeito voltar; nunca um erro ao abrir.
     /// </summary>
-    private static void ReadUnlinked(JObject record, Symbol symbol)
+    private static void ReadUnlinked(JToken entry, Symbol symbol)
+    {
+        if (entry.Type == JTokenType.String)
+        {
+            UnlinkedTerms.Add(symbol, ReadString(entry));
+        }
+        else if (entry is JObject positionRecord)
+        {
+            string? term = ReadTermAtPosition(positionRecord, symbol);
+            if (term != null)
+            {
+                UnlinkedTerms.Add(symbol, term);
+            }
+        }
+    }
+
+    /// <summary>O texto apontado por um registro antigo de link desfeito, ou <c>null</c> se ele não aponta para nada.</summary>
+    private static string? ReadTermAtPosition(JObject record, Symbol symbol)
     {
         List<Description>? descriptions = ReadString(record["field"]) switch
         {
@@ -194,29 +196,20 @@ public static class LexiconSerializer
 
         if (descriptions == null || item == null || start == null || length == null)
         {
-            return;
+            return null;
         }
 
         if (item < 0 || item >= descriptions.Count)
         {
-            return;
+            return null;
         }
 
-        Description description = descriptions[(int)item.Value];
+        string text = descriptions[(int)item.Value].Text;
 
         // A conta é feita em long de propósito: um número absurdo no arquivo não pode estourar.
-        bool isInsideText = start >= 0 && length > 0 && start <= description.Text.Length
-            && length <= description.Text.Length - start;
-        if (!isInsideText)
-        {
-            return;
-        }
+        bool isInsideText = start >= 0 && length > 0 && start <= text.Length && length <= text.Length - start;
 
-        var span = new TextSpan((int)start.Value, (int)length.Value);
-        if (!description.Unlinked.Contains(span))
-        {
-            description.Unlinked.Add(span);
-        }
+        return isInsideText ? text.Substring((int)start.Value, (int)length.Value) : null;
     }
 
     private static string ReadString(JToken? token)

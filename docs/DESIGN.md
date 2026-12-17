@@ -8,9 +8,9 @@ Este documento explica **como o código está organizado** para quem vai mantê-
 
 ```
 src/Maxsys.VisualLEL.Core/    netstandard2.0, sem dependência do VS nem do WPF
-  Model/        Lexicon, Symbol, Description, TextSpan, SymbolType
+  Model/        Lexicon, Symbol, Description, SymbolType
   Text/         TextNormalizer (ignora maiúsculas e acentos), WordTokenizer (quebra em palavras)
-  Linking/      TermIndex + SymbolLocator (acham os links), UnlinkedSpans (links desfeitos),
+  Linking/      TermIndex + SymbolLocator (acham os links), UnlinkedTerms (links desfeitos),
                 ReferenceGraph (quem cita quem)
   Storage/      LexiconSerializer (JSON), LexiconFile (disco)
   Validation/   LexiconValidator e seus tipos
@@ -63,7 +63,7 @@ Cada termo achado vira um `TermMatch` com um `Kind`:
 |---|---|---|---|
 | `Link` | citação normal | sim | sim |
 | `Self` | o símbolo citando a si mesmo | não | não |
-| `Unlinked` | link que o usuário desfez à mão | não | não |
+| `Unlinked` | termo que o dono do texto tem na lista de links desfeitos | não | não |
 
 `Self` e `Unlinked` existem como resultado (em vez de serem simplesmente omitidos) porque
 **consomem as palavras**: "parede de fogo" desfeito não pode se desfazer em links para
@@ -71,21 +71,25 @@ Cada termo achado vira um `TermMatch` com um `Kind`:
 
 ## Links desfeitos à mão
 
-É a única informação sobre links que vai para o arquivo. Cada `Description` tem uma lista
-`Unlinked` de trechos `(início, tamanho)`. O localizador marca como `Unlinked` o termo cujo
-trecho coincide **exatamente** com um registro.
+É a única informação sobre links que vai para o arquivo. Cada `Symbol` tem uma lista
+`Unlinked` de **termos** (texto). O sentido é: "nas noções e nos impactos deste símbolo,
+este termo é palavra comum". O localizador recebe as chaves desses termos
+(`UnlinkedTerms.GetKeys`) e marca como `Unlinked` todo termo casado cuja chave está na lista.
 
-Como o registro guarda uma posição, ele precisa acompanhar as edições do texto:
-
-- **Digitação:** a caixa de texto informa cada alteração (onde, quanto saiu, quanto
-  entrou) e `UnlinkedSpans.ApplyEdit` ajusta. Edição antes do trecho desloca o registro;
-  edição que toca o trecho o apaga.
-- **Renomear com troca nos textos:** `LexiconEditor.RenameSymbol` ajusta os registros
-  enquanto substitui.
-- **Registro órfão** (símbolo apagado, palavra alterada): `UnlinkedSpans.Prune` o remove na
-  remarcação seguinte e sempre antes de gravar.
-- **Arquivo editado na mão:** registro que aponta para fora do texto é descartado na
-  leitura; registro que não coincide com um termo é ignorado pelo localizador.
+- **Vale para o símbolo inteiro**, em todas as ocorrências. Desfazer só uma ocorrência
+  ficou de fora de propósito: é raro e exigiria guardar posição.
+- **A comparação é pela chave do termo** (`TermIndex.GetTermKey`, sem maiúsculas e sem
+  acentos) e pelo termo exato que casou: desfazer "Parede" não desfaz o sinônimo "Paredes"
+  nem o composto "Parede de fogo".
+- **Na tela:** "Desfazer link" e "Refazer link" no menu de contexto do trecho, e a seção
+  "Links desfeitos" do símbolo (fechada por padrão), onde o "×" de cada termo refaz o link.
+- **Renomear com troca nos textos:** `LexiconEditor.RenameSymbol` troca também o nome
+  antigo nas listas de links desfeitos.
+- **Termo órfão** (o símbolo ou sinônimo do outro lado foi apagado ou renomeado sem troca):
+  `UnlinkedTerms.Prune` o remove antes de gravar. Até lá ele continua na seção, visível.
+- **Arquivo antigo:** registro por posição (`field`, `item`, `start`, `length`) é lido como
+  o texto do trecho apontado e regravado como termo no próximo salvamento.
+- **Arquivo editado na mão:** item que não é texto com alguma palavra é descartado na leitura.
 
 Em todos os casos de dúvida o comportamento é o mesmo: o link volta. Nunca dá erro.
 
@@ -194,7 +198,8 @@ hoje funciona.
 | Arquivo de texto com marcações | Obrigaria a editar uma sintaxe na mão. |
 | `RichTextBox` para os links | Formatação entra no Ctrl+Z e mexe no cursor. |
 | Gravar os links no arquivo | Criar um símbolo novo exigiria reescrever todas as descrições; o diff do git ficaria ilegível. |
-| Guardar o link desfeito como "ocorrência nº N da palavra" | Qualquer edição que crie ou remova outra ocorrência antes mudaria o alvo em silêncio. A posição, ajustada a cada edição, não tem esse problema. |
+| Guardar o link desfeito pela posição no texto (`item`, `start`, `length`) | Foi a primeira versão. O registro precisava ser deslocado a cada tecla e quebrava com reordenação de noções, merge do git e edição do arquivo por fora do editor. O termo não depende de posição nenhuma. |
+| Guardar o link desfeito como "ocorrência nº N da palavra" | Qualquer edição que crie ou remova outra ocorrência antes mudaria o alvo em silêncio. |
 | System.Text.Json | O VS já carrega o Newtonsoft 13; outro serializador convida conflito de versão. |
 | Community.VisualStudio.Toolkit | Menos uma dependência para quebrar entre versões do VS. |
 

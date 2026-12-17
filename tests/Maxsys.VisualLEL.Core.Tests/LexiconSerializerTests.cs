@@ -29,12 +29,7 @@ public class LexiconSerializerTests
         "        \"Impede a passagem do Brigadista.\"\r\n" +
         "      ],\r\n" +
         "      \"unlinked\": [\r\n" +
-        "        {\r\n" +
-        "          \"field\": \"notions\",\r\n" +
-        "          \"item\": 0,\r\n" +
-        "          \"start\": 21,\r\n" +
-        "          \"length\": 4\r\n" +
-        "        }\r\n" +
+        "        \"Fogo\"\r\n" +
         "      ]\r\n" +
         "    }\r\n" +
         "  ]\r\n" +
@@ -52,8 +47,8 @@ public class LexiconSerializerTests
         };
         symbol.Synonyms.Add("Paredes de fogo");
         symbol.Notions.Add(new Description("Barreira formada por Fogo ao longo de uma Parede."));
-        symbol.Notions[0].Unlinked.Add(new TextSpan(21, 4));
         symbol.Impacts.Add(new Description("Impede a passagem do Brigadista."));
+        symbol.Unlinked.Add("Fogo");
 
         lexicon.Symbols.Add(symbol);
         return lexicon;
@@ -80,9 +75,8 @@ public class LexiconSerializerTests
         Assert.Equal(SymbolType.Object, symbol.Type);
         Assert.Equal(new[] { "Paredes de fogo" }, symbol.Synonyms);
         Assert.Equal("Barreira formada por Fogo ao longo de uma Parede.", Assert.Single(symbol.Notions).Text);
-        Assert.Equal(new[] { new TextSpan(21, 4) }, symbol.Notions[0].Unlinked);
         Assert.Equal("Impede a passagem do Brigadista.", Assert.Single(symbol.Impacts).Text);
-        Assert.Empty(symbol.Impacts[0].Unlinked);
+        Assert.Equal(new[] { "Fogo" }, symbol.Unlinked);
     }
 
     [Fact]
@@ -122,18 +116,40 @@ public class LexiconSerializerTests
     }
 
     [Fact]
-    public void Serialize_orders_unlinked_by_field_item_and_start()
+    public void Serialize_orders_unlinked_alphabetically_ignoring_case_and_accents()
     {
         var lexicon = new Lexicon();
-        Symbol symbol = lexicon.Add("Brigadista", notion: "Apaga o fogo e o fogo.", impact: "Teme o fogo.");
-        symbol.Impacts[0].Unlinked.Add(new TextSpan(7, 4));
-        symbol.Notions[0].Unlinked.Add(new TextSpan(17, 4));
-        symbol.Notions[0].Unlinked.Add(new TextSpan(8, 4));
+        Symbol symbol = lexicon.Add("Brigadista", notion: "Apaga o fogo com água na parede.");
+        symbol.Unlinked.Add("parede");
+        symbol.Unlinked.Add("Fogo");
+        symbol.Unlinked.Add("Água");
 
         Symbol read = LexiconSerializer.Deserialize(LexiconSerializer.Serialize(lexicon)).Symbols[0];
 
-        Assert.Equal(new[] { new TextSpan(8, 4), new TextSpan(17, 4) }, read.Notions[0].Unlinked);
-        Assert.Equal(new[] { new TextSpan(7, 4) }, read.Impacts[0].Unlinked);
+        Assert.Equal(new[] { "Água", "Fogo", "parede" }, read.Unlinked);
+    }
+
+    [Fact]
+    public void Deserialize_reads_each_unlinked_term_once()
+    {
+        string json = "{ \"symbols\": [ { \"name\": \"Brigadista\", \"unlinked\": [\"Fogo\", \"FOGO\", \" fogo \", \"Parede\"] } ] }";
+
+        Symbol symbol = LexiconSerializer.Deserialize(json).Symbols[0];
+
+        Assert.Equal(new[] { "Fogo", "Parede" }, symbol.Unlinked);
+    }
+
+    [Fact]
+    public void Deserialize_turns_old_position_record_into_term()
+    {
+        // Formato antigo: o link desfeito apontava um trecho do texto. Aqui, o "fogo" da noção.
+        string json = "{ \"symbols\": [ { \"name\": \"Brigadista\", \"notions\": [\"Apaga o fogo.\"], \"unlinked\": ["
+            + "{ \"field\": \"notions\", \"item\": 0, \"start\": 8, \"length\": 4 } ] } ] }";
+
+        Lexicon lexicon = LexiconSerializer.Deserialize(json);
+
+        Assert.Equal(new[] { "fogo" }, lexicon.Symbols[0].Unlinked);
+        Assert.Contains("\"unlinked\": [\r\n        \"fogo\"\r\n      ]", LexiconSerializer.Serialize(lexicon));
     }
 
     [Fact]
@@ -161,14 +177,16 @@ public class LexiconSerializerTests
     [InlineData("{ \"field\": \"notions\", \"item\": 0, \"start\": -1, \"length\": 2 }")]
     [InlineData("{ \"field\": \"x\", \"item\": 0, \"start\": 0, \"length\": 4 }")] // lista desconhecida
     [InlineData("{ \"field\": \"notions\", \"item\": \"zero\", \"start\": 0, \"length\": 4 }")]
-    [InlineData("\"lixo\"")]
+    [InlineData("\"\"")] // texto vazio
+    [InlineData("\"...\"")] // texto sem nenhuma palavra
+    [InlineData("42")]
     public void Deserialize_drops_invalid_unlinked(string record)
     {
         string json = "{ \"symbols\": [ { \"name\": \"Fogo\", \"notions\": [\"Queima.\"], \"unlinked\": [" + record + "] } ] }";
 
         Symbol symbol = LexiconSerializer.Deserialize(json).Symbols[0];
 
-        Assert.Empty(symbol.Notions[0].Unlinked);
+        Assert.Empty(symbol.Unlinked);
     }
 
     [Fact]
@@ -211,7 +229,7 @@ public class LexiconSerializerTests
             + "{ \"field\": \"notions\", \"item\": 0, \"start\": 99999999999, \"length\": 4 },"
             + "{ \"field\": \"notions\", \"item\": 0, \"start\": 2147483647, \"length\": 4 } ] } ] }";
 
-        Assert.Empty(LexiconSerializer.Deserialize(json).Symbols[0].Notions[0].Unlinked);
+        Assert.Empty(LexiconSerializer.Deserialize(json).Symbols[0].Unlinked);
     }
 
     [Fact]

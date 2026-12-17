@@ -64,10 +64,7 @@ public sealed class LinkTextBox : TextBox
             return;
         }
 
-        IEnumerable<TextEdit> edits = e.Changes.Select(change =>
-            new TextEdit(change.Offset, change.RemovedLength, change.AddedLength));
-
-        Source.OnTextEdited(Text, edits);
+        Source.OnTextEdited(Text);
     }
 
     protected override void OnPreviewMouseLeftButtonDown(MouseButtonEventArgs e)

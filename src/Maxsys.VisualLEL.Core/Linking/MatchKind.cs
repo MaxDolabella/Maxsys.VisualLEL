@@ -9,6 +9,6 @@ public enum MatchKind
     /// <summary>É o próprio símbolo dono do texto: fica como texto comum (regra 6).</summary>
     Self,
 
-    /// <summary>O usuário desfez este link à mão: fica como texto comum (regra 7).</summary>
+    /// <summary>O dono do texto tem este termo na lista de links desfeitos: fica como texto comum (regra 7).</summary>
     Unlinked,
 }

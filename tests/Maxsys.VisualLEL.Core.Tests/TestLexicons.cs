@@ -48,14 +48,17 @@ internal static class TestLexicons
         return lexicon.Symbols.Single(symbol => symbol.Name == name);
     }
 
-    public static IReadOnlyList<TermMatch> Locate(Lexicon lexicon, string text, string? owner = null, params TextSpan[] unlinked)
+    /// <param name="unlinked">Termos cujo link o dono do texto desfez à mão.</param>
+    public static IReadOnlyList<TermMatch> Locate(Lexicon lexicon, string text, string? owner = null, params string[] unlinked)
     {
         Guid ownerId = owner == null ? Guid.Empty : lexicon.Get(owner).Id;
-        return SymbolLocator.Locate(text, TermIndex.Build(lexicon), ownerId, unlinked);
+        var unlinkedKeys = new HashSet<string>(unlinked.Select(TermIndex.GetTermKey));
+
+        return SymbolLocator.Locate(text, TermIndex.Build(lexicon), ownerId, unlinkedKeys);
     }
 
     /// <summary>Só os links, no formato "trecho→NomeDoSímbolo".</summary>
-    public static string[] Links(Lexicon lexicon, string text, string? owner = null, params TextSpan[] unlinked)
+    public static string[] Links(Lexicon lexicon, string text, string? owner = null, params string[] unlinked)
     {
         return Locate(lexicon, text, owner, unlinked)
             .Where(match => match.Kind == MatchKind.Link)
@@ -64,7 +67,7 @@ internal static class TestLexicons
     }
 
     /// <summary>Todos os termos casados, no formato "trecho:Kind".</summary>
-    public static string[] Kinds(Lexicon lexicon, string text, string? owner = null, params TextSpan[] unlinked)
+    public static string[] Kinds(Lexicon lexicon, string text, string? owner = null, params string[] unlinked)
     {
         return Locate(lexicon, text, owner, unlinked)
             .Select(match => $"{text.Substring(match.Start, match.Length)}:{match.Kind}")

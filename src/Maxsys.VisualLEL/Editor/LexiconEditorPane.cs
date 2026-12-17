@@ -266,7 +266,7 @@ public sealed class LexiconEditorPane : WindowPane,
 
         try
         {
-            _viewModel.PruneUnlinkedSpans();
+            _viewModel.PruneUnlinkedTerms();
             LexiconFile.Save(targetPath, _viewModel.Lexicon);
         }
         catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException)

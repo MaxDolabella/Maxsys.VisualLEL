@@ -105,11 +105,13 @@ Considere os símbolos **Parede**, **Fogo** e **Parede de fogo**.
 ### Desfazer um link
 
 Às vezes a palavra é a mesma mas o sentido não é o do símbolo. Clique com o botão direito
-sobre o trecho sublinhado e escolha **Desfazer link**. Aquele trecho, e só ele, deixa de
-ser link e não volta a ser linkado sozinho. Para mudar de ideia, botão direito sobre o
-mesmo trecho e **Refazer link**.
+sobre o trecho sublinhado e escolha **Desfazer link**. O termo deixa de ser link em todas
+as noções e impactos **daquele símbolo** e não volta a ser linkado sozinho; nos outros
+símbolos ele continua virando link. Para mudar de ideia, botão direito sobre o mesmo trecho
+e **Refazer link**.
 
-Se você reescrever o trecho, o registro some junto e o texto novo é tratado normalmente.
+Os termos desfeitos de um símbolo aparecem na seção **Links desfeitos**, abaixo dos
+impactos (fechada por padrão). O **×** de cada termo refaz o link.
 
 ### Renomear
 
@@ -220,9 +222,8 @@ ordem fixa, UTF-8.
 ```
 
 Os links não aparecem no arquivo: são recalculados a partir do texto toda vez. Só os links
-**desfeitos à mão** são gravados, numa lista `unlinked` do símbolo, com a posição do trecho.
-Se você editar o texto na mão e a posição deixar de fazer sentido, o registro é ignorado:
-o pior que acontece é o link voltar.
+**desfeitos à mão** são gravados, numa lista `unlinked` do símbolo com os termos
+(`"unlinked": ["Fogo"]`).
 
 `type` aceita `Unclassified`, `Subject`, `Object`, `Verb` e `State`.
 

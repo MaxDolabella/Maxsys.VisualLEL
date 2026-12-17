@@ -238,6 +238,48 @@
         </DataTemplate>
 
         <!-- Texto de "nada aqui ainda": aparece quando a lista ligada em Tag está vazia. -->
+        <!--
+          Seção "Links desfeitos" de um símbolo: os termos que ficam como texto comum nas
+          descrições dele. Fechada por padrão; o título é o botão de abrir e fechar. Só aparece
+          quando há algum termo. O "×" tira o termo da lista e o link volta na hora.
+        -->
+        <DataTemplate x:Key="UnlinkedSectionTemplate" DataType="{x:Type local:SymbolViewModel}">
+            <StackPanel Margin="0,16,0,0"
+                        Visibility="{Binding HasUnlinked, Converter={StaticResource BoolToVisibility}}">
+                <Button Content="{Binding UnlinkedHeader}" Style="{StaticResource FlatButton}"
+                        HorizontalAlignment="Left" Padding="0,2" FontSize="11" FontWeight="SemiBold"
+                        Foreground="{DynamicResource {x:Static local:ThemeKeys.GrayText}}"
+                        ToolTip="Mostra ou esconde os links desfeitos deste símbolo"
+                        Command="{Binding ToggleUnlinkedCommand}" />
+                <StackPanel Visibility="{Binding IsUnlinkedExpanded, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Text="Termos que ficam como texto comum nas descrições deste símbolo. Remova um para o link voltar."
+                               Style="{StaticResource HintText}" TextWrapping="Wrap" Margin="0,2,0,6" />
+                    <ItemsControl ItemsSource="{Binding Unlinked}" Focusable="False">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border BorderThickness="1" CornerRadius="12" Margin="0,2,6,2" Padding="11,0,2,0"
+                                        Background="{DynamicResource {x:Static local:ThemeKeys.InputBackground}}"
+                                        BorderBrush="{DynamicResource {x:Static local:ThemeKeys.InputBorder}}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="{Binding}" VerticalAlignment="Center" />
+                                        <Button Content="×" ToolTip="Refazer o link deste termo"
+                                                Style="{StaticResource IconButton}" Width="22" Height="22" Margin="3,1,0,1"
+                                                Command="{Binding DataContext.RelinkCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                CommandParameter="{Binding}" />
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </StackPanel>
+        </DataTemplate>
+
         <Style x:Key="EmptyListText" TargetType="TextBlock" BasedOn="{StaticResource HintText}">
             <Setter Property="Visibility" Value="Collapsed" />
             <Setter Property="Margin" Value="0,0,0,8" />
@@ -427,6 +469,9 @@
                                 <TextBlock Text="Nenhum impacto ainda." Tag="{Binding Impacts}" Style="{StaticResource EmptyListText}" />
                                 <ItemsControl ItemsSource="{Binding Impacts}" Focusable="False"
                                               ItemTemplate="{StaticResource ReadDescriptionTemplate}" />
+
+                                <ContentControl Content="{Binding}" Focusable="False"
+                                                ContentTemplate="{StaticResource UnlinkedSectionTemplate}" />
                             </StackPanel>
                         </ScrollViewer>
 
@@ -521,6 +566,9 @@
                                 <TextBlock Text="Nenhum impacto ainda." Tag="{Binding Impacts}" Style="{StaticResource EmptyListText}" />
                                 <ItemsControl ItemsSource="{Binding Impacts}" ItemTemplate="{StaticResource DescriptionTemplate}"
                                               Focusable="False" />
+
+                                <ContentControl Content="{Binding}" Focusable="False"
+                                                ContentTemplate="{StaticResource UnlinkedSectionTemplate}" />
                             </StackPanel>
                         </ScrollViewer>
 
