@@ -100,6 +100,17 @@ button.outline:hover {
     background: var(--lel-hover);
 }
 
+button.primary {
+    background: var(--vscode-button-background);
+    color: var(--vscode-button-foreground);
+    border: 1px solid var(--vscode-button-border, transparent);
+    padding: 4px 14px;
+}
+
+button.primary:hover {
+    background: var(--vscode-button-hoverBackground);
+}
+
 button.icon {
     background: transparent;
     border: none;
@@ -198,11 +209,19 @@ button.icon:hover {
     text-align: left;
 }
 
+/* A ficha tem largura fixa (a divisória muda) e o diagrama fica com todo o resto.
+   Com o diagrama escondido, a ficha ocupa tudo. */
 .center {
     display: flex;
     flex-direction: column;
+    flex: none;
+    width: 440px;
+    min-width: 300px;
+}
+
+.main.no-diagram .center {
     flex: 1;
-    min-width: 0;
+    width: auto !important;
 }
 
 .detail-scroll {
@@ -236,10 +255,10 @@ button.icon:hover {
 }
 
 .diagram {
-    width: 360px;
-    flex: none;
+    flex: 1;
+    min-width: 0;
     overflow: auto;
-    padding: 10px 12px;
+    padding: 28px 36px;
 }
 
 /* ---------------------------------------------------------------- ficha e formulário */

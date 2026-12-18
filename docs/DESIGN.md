@@ -121,8 +121,17 @@ Consequência assumida: o link é marcado só pelo sublinhado colorido; o texto 
 
 **Leitura e edição.** A coluna do símbolo tem duas telas sobrepostas, e
 `LexiconEditorViewModel.IsEditing` decide qual aparece: a ficha de leitura (padrão) ou o
-formulário. Trocar de símbolo sempre volta para a leitura. Não existe cópia de trabalho: o
-formulário altera o modelo direto, como antes, e "Concluir" só troca de tela. Na leitura, os
+formulário. Trocar de símbolo sempre volta para a leitura.
+
+**Rascunho (Salvar e Cancelar).** O formulário altera o modelo direto, e é isso que mantém
+lista, links e diagrama reagindo enquanto se digita. Para o "Cancelar" funcionar, ao abrir o
+formulário o view model cria um `LexiconDraft` (Core): uma foto do léxico inteiro em JSON.
+"Salvar" só joga a foto fora. "Cancelar" (`DiscardDraft`) restaura o léxico da foto, e como
+isso troca os objetos `Symbol`, todos os `SymbolViewModel` são refeitos e a seleção é buscada
+de novo pelo Id. Sair do formulário sem escolher passa por `LeaveEditing`, que pergunta se há
+alteração. O clique na lista é adiado por um timer de disparo único: refazer a lista dentro
+do clique confunde o `ListBox`. O painel guarda como estava o "modificado" quando o
+formulário abriu e o devolve no "Cancelar". Na leitura, os
 textos são `LinkedTextBlock`: um `TextBlock` montado com pedaços de texto e `Hyperlink`, a
 partir dos mesmos `TermMatch` que a caixa de edição usa para sublinhar.
 
@@ -286,6 +295,12 @@ sessão usa esse texto (`workingText`) nos pedidos seguintes. O arquivo só muda
 (`backdrop`) que repete o texto em cor transparente e só desenha os sublinhados. Ctrl+clique e
 botão direito descobrem o link pela posição do sublinhado na tela. A tela espera 300 ms depois
 da última tecla para mandar o texto; antes de gravar, a extensão pede o que estiver pendente.
+
+**Rascunho.** Com o formulário aberto, a sessão guarda um rascunho (`Draft`): as operações
+mudam o `workingText` e a tela, e o documento fica parado. "Salvar" escreve o `workingText` no
+documento; "Cancelar" volta o `workingText` ao texto de quando o formulário abriu. "Novo
+símbolo" cria o símbolo já dentro de um rascunho, por isso cancelar o faz sumir. Ctrl+S com o
+formulário aberto grava o rascunho.
 
 **Fila.** Os pedidos de uma sessão rodam um de cada vez, na ordem da tela: cada um parte do
 texto que o anterior devolveu.

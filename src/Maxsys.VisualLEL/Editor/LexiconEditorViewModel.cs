@@ -27,8 +27,18 @@ public sealed class LexiconEditorViewModel : ViewModelBase
     private readonly NavigationHistory _history = new();
     private readonly DispatcherTimer _relinkTimer;
 
+    // Dispara uma vez, logo depois do clique na lista: ver o "set" de SelectedSymbol.
+    private readonly DispatcherTimer _leaveEditingTimer;
+    private Guid? _symbolIdWantedAfterLeaving;
+
     private SymbolViewModel? _selectedSymbol;
     private bool _isEditing;
+
+    // Preenchido enquanto o formulário está aberto: as alterações são um rascunho até o "Salvar".
+    private LexiconDraft? _draft;
+
+    // O símbolo que estava aberto antes de "Novo símbolo": é para ele que o "Cancelar" volta.
+    private Guid? _symbolIdBeforeNew;
     private string _searchText = "";
     private IReadOnlyList<SymbolViewModel> _referencedBy = new List<SymbolViewModel>();
     private IReadOnlyList<NeighborViewModel> _citedByNeighbors = new List<NeighborViewModel>();
@@ -50,14 +60,18 @@ public sealed class LexiconEditorViewModel : ViewModelBase
         _relinkTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(RELINK_DELAY_MS) };
         _relinkTimer.Tick += (_, __) => RefreshLinks();
 
+        _leaveEditingTimer = new DispatcherTimer { Interval = TimeSpan.Zero };
+        _leaveEditingTimer.Tick += (_, __) => LeaveEditingThenSelect();
+
         AddSymbolCommand = new RelayCommand(AddSymbol);
         DeleteSymbolCommand = new RelayCommand(DeleteSelectedSymbol, () => SelectedSymbol != null);
         ValidateCommand = new RelayCommand(() => ValidateRequested?.Invoke(this, EventArgs.Empty));
         ExportHtmlCommand = new RelayCommand(() => ExportHtmlRequested?.Invoke(this, EventArgs.Empty));
         GoBackCommand = new RelayCommand(GoBack, () => _history.CanGoBack);
         GoForwardCommand = new RelayCommand(GoForward, () => _history.CanGoForward);
-        EditCommand = new RelayCommand(() => IsEditing = true, () => SelectedSymbol != null);
-        FinishEditingCommand = new RelayCommand(() => IsEditing = false);
+        EditCommand = new RelayCommand(StartEditing, () => SelectedSymbol != null);
+        SaveEditingCommand = new RelayCommand(SaveEditing);
+        CancelEditingCommand = new RelayCommand(DiscardDraft);
         NavigateCommand = new RelayCommand(parameter => NavigateTo((parameter as SymbolViewModel)?.Model.Id ?? Guid.Empty));
 
         RebuildSymbolList();
@@ -66,6 +80,12 @@ public sealed class LexiconEditorViewModel : ViewModelBase
 
     /// <summary>Qualquer alteração do léxico (liga o asterisco de "modificado" da aba).</summary>
     public event EventHandler? Modified;
+
+    /// <summary>O formulário abriu: daqui até "Salvar" ou "Cancelar" as alterações são um rascunho.</summary>
+    public event EventHandler? EditingStarted;
+
+    /// <summary>O rascunho foi descartado: o léxico voltou a ser o de quando o formulário abriu.</summary>
+    public event EventHandler? EditingDiscarded;
 
     /// <summary>Um nome ou sinônimo foi criado, alterado ou apagado.</summary>
     public event EventHandler? TermsChanged;
@@ -97,6 +117,16 @@ public sealed class LexiconEditorViewModel : ViewModelBase
                 return;
             }
 
+            if (_isEditing)
+            {
+                // Clicaram em outro símbolo da lista com o formulário aberto. Sair do formulário
+                // pode abrir uma pergunta e refazer a lista inteira, e fazer isso aqui, no meio
+                // do clique, confunde o ListBox. Fica para logo depois do clique.
+                _symbolIdWantedAfterLeaving = value?.Model.Id;
+                _leaveEditingTimer.Start();
+                return;
+            }
+
             _selectedSymbol = value;
 
             // Todo símbolo abre para leitura; editar é sempre um pedido explícito.
@@ -117,12 +147,12 @@ public sealed class LexiconEditorViewModel : ViewModelBase
 
     /// <summary>
     /// O símbolo selecionado está aberto para edição (formulário) em vez de leitura (ficha).
-    /// Volta para leitura sozinho ao trocar de símbolo.
+    /// Abre com "Editar" ou "Novo símbolo"; fecha com "Salvar", "Cancelar" ou ao sair do formulário.
     /// </summary>
     public bool IsEditing
     {
         get => _isEditing;
-        set
+        private set
         {
             if (_isEditing == value)
             {
@@ -206,8 +236,11 @@ public sealed class LexiconEditorViewModel : ViewModelBase
     /// <summary>Abre o símbolo selecionado para edição.</summary>
     public ICommand EditCommand { get; }
 
-    /// <summary>Fecha a edição e volta para a ficha de leitura.</summary>
-    public ICommand FinishEditingCommand { get; }
+    /// <summary>"Salvar" do formulário: fica com as alterações e volta para a ficha de leitura.</summary>
+    public ICommand SaveEditingCommand { get; }
+
+    /// <summary>"Cancelar" do formulário: descarta as alterações e volta para a ficha de leitura.</summary>
+    public ICommand CancelEditingCommand { get; }
 
     /// <summary>Navega para o símbolo passado como parâmetro (links do rodapé).</summary>
     public ICommand NavigateCommand { get; }
@@ -218,6 +251,11 @@ public sealed class LexiconEditorViewModel : ViewModelBase
     /// <summary>Seleciona o símbolo e registra a visita no histórico (Ctrl+clique, rodapé, Error List).</summary>
     public void NavigateTo(Guid symbolId)
     {
+        if (!LeaveEditing())
+        {
+            return;
+        }
+
         SymbolViewModel? target = _allSymbols.FirstOrDefault(symbol => symbol.Model.Id == symbolId);
         if (target == null)
         {
@@ -408,7 +446,16 @@ public sealed class LexiconEditorViewModel : ViewModelBase
 
     private void AddSymbol()
     {
-        Symbol symbol = LexiconEditor.AddSymbol(Lexicon);
+        if (!LeaveEditing())
+        {
+            return;
+        }
+
+        // O símbolo nasce dentro de um rascunho: cancelar o formulário faz ele deixar de existir.
+        _symbolIdBeforeNew = SelectedSymbol?.Model.Id;
+        EditingStarted?.Invoke(this, EventArgs.Empty);
+        _draft = LexiconDraft.ForNewSymbol(Lexicon, out Symbol symbol);
+
         var viewModel = new SymbolViewModel(symbol, this);
         _allSymbols.Add(viewModel);
 
@@ -433,10 +480,29 @@ public sealed class LexiconEditorViewModel : ViewModelBase
             return;
         }
 
+        // "Excluir" no formulário de um símbolo novo é o mesmo que cancelar: ele ainda nem existia.
+        if (_draft != null && _draft.IsNewSymbol)
+        {
+            DiscardDraft();
+            return;
+        }
+
         int citingTextCount = ReferenceGraph.Build(Lexicon).CountDescriptionsCiting(symbol.Model.Id);
         if (!_dialogs.ConfirmDelete(symbol.DisplayName, citingTextCount))
         {
             return;
+        }
+
+        if (_draft != null)
+        {
+            // Vai apagar o símbolo: as alterações do formulário não interessam mais. Descartar
+            // troca os objetos da tela, então o símbolo é buscado de novo.
+            DiscardDraft();
+            symbol = SelectedSymbol;
+            if (symbol == null)
+            {
+                return;
+            }
         }
 
         // Guarda o vizinho na lista antes de apagar, para a seleção não cair no vazio.
@@ -453,9 +519,179 @@ public sealed class LexiconEditorViewModel : ViewModelBase
         OnTermsChanged();
     }
 
-    private void GoBack() => NavigateThroughHistory(_history.GoBack());
+    private void GoBack()
+    {
+        if (LeaveEditing())
+        {
+            NavigateThroughHistory(_history.GoBack());
+        }
+    }
 
-    private void GoForward() => NavigateThroughHistory(_history.GoForward());
+    private void GoForward()
+    {
+        if (LeaveEditing())
+        {
+            NavigateThroughHistory(_history.GoForward());
+        }
+    }
+
+    /// <summary>"Editar": abre o formulário do símbolo selecionado, começando um rascunho.</summary>
+    private void StartEditing()
+    {
+        if (SelectedSymbol == null || _isEditing)
+        {
+            return;
+        }
+
+        EditingStarted?.Invoke(this, EventArgs.Empty);
+        _draft = LexiconDraft.ForExistingSymbol(Lexicon);
+        _symbolIdBeforeNew = null;
+        IsEditing = true;
+    }
+
+    /// <summary>"Salvar": as alterações do rascunho já estão no léxico; é só deixar de poder desfazê-las.</summary>
+    private void SaveEditing()
+    {
+        _draft = null;
+        IsEditing = false;
+    }
+
+    /// <summary>
+    /// O arquivo foi gravado com o formulário aberto: o rascunho entrou na gravação. O
+    /// formulário continua aberto e o "Cancelar" passa a voltar para este ponto.
+    /// </summary>
+    public void OnFileSaved()
+    {
+        if (_draft != null)
+        {
+            _draft = LexiconDraft.ForExistingSymbol(Lexicon);
+            _symbolIdBeforeNew = null;
+        }
+    }
+
+    /// <summary>
+    /// Sai do formulário quando o usuário foi fazer outra coisa sem clicar em Salvar nem em
+    /// Cancelar. Símbolo novo em que nada foi preenchido é descartado sem pergunta; sem
+    /// alteração, só fecha; com alteração, pergunta. Devolve <c>false</c> se o usuário
+    /// preferiu continuar no formulário.
+    /// </summary>
+    private bool LeaveEditing()
+    {
+        if (!_isEditing || _draft == null)
+        {
+            IsEditing = false;
+            return true;
+        }
+
+        if (!_draft.HasChanges(Lexicon))
+        {
+            if (_draft.IsNewSymbol)
+            {
+                DiscardDraft();
+            }
+            else
+            {
+                SaveEditing();
+            }
+
+            return true;
+        }
+
+        LeaveEditingChoice choice = _dialogs.AskLeaveEditing(SelectedSymbol?.DisplayName ?? "");
+
+        switch (choice)
+        {
+            case LeaveEditingChoice.Save:
+                SaveEditing();
+                return true;
+
+            case LeaveEditingChoice.Discard:
+                DiscardDraft();
+                return true;
+
+            default:
+                return false;
+        }
+    }
+
+    /// <summary>Continuação do clique na lista com o formulário aberto (ver <see cref="SelectedSymbol"/>).</summary>
+    private void LeaveEditingThenSelect()
+    {
+        _leaveEditingTimer.Stop();
+        Guid? wantedId = _symbolIdWantedAfterLeaving;
+
+        if (LeaveEditing())
+        {
+            // Busca pelo Id: descartar o rascunho troca os objetos da lista.
+            SymbolViewModel? wanted = _allSymbols.FirstOrDefault(symbol => symbol.Model.Id == wantedId);
+            if (wanted != null)
+            {
+                SelectedSymbol = wanted;
+            }
+        }
+
+        // O ListBox já tinha marcado o item clicado; este aviso faz ele marcar o símbolo que ficou.
+        RaisePropertyChanged(nameof(SelectedSymbol));
+    }
+
+    /// <summary>
+    /// "Cancelar": volta o léxico ao que era quando o formulário abriu e refaz a tela a partir dele.
+    /// </summary>
+    private void DiscardDraft()
+    {
+        if (_draft == null)
+        {
+            IsEditing = false;
+            return;
+        }
+
+        Guid? selectedId = _selectedSymbol?.Model.Id;
+        Dictionary<Guid, SymbolViewModel> oldSymbols = _allSymbols.ToDictionary(symbol => symbol.Model.Id);
+
+        _draft.Discard(Lexicon);
+        _draft = null;
+
+        // Os símbolos do léxico são objetos novos: os da tela são refeitos em cima deles.
+        _allSymbols.Clear();
+        foreach (Symbol model in Lexicon.Symbols)
+        {
+            var symbol = new SymbolViewModel(model, this);
+
+            // Os marcadores da última validação continuam na lista.
+            if (oldSymbols.TryGetValue(model.Id, out SymbolViewModel? old))
+            {
+                symbol.HasIssues = old.HasIssues;
+                symbol.IssueMarker = old.IssueMarker;
+                symbol.IssueSummary = old.IssueSummary;
+            }
+
+            _allSymbols.Add(symbol);
+        }
+
+        // Um símbolo novo cancelado deixou de existir: sai também do histórico.
+        foreach (Guid removedId in oldSymbols.Keys.Where(id => Lexicon.FindSymbol(id) == null))
+        {
+            _history.Remove(removedId);
+        }
+
+        TermIndex = TermIndex.Build(Lexicon);
+        RebuildSymbolList();
+
+        _selectedSymbol = _allSymbols.FirstOrDefault(symbol => symbol.Model.Id == selectedId)
+            ?? _allSymbols.FirstOrDefault(symbol => symbol.Model.Id == _symbolIdBeforeNew)
+            ?? Symbols.FirstOrDefault();
+        _symbolIdBeforeNew = null;
+        _isEditing = false;
+
+        RaisePropertyChanged(nameof(SelectedSymbol));
+        RaisePropertyChanged(nameof(HasSelection));
+        RaisePropertyChanged(nameof(HasNoSelection));
+        RaiseEditingChanged();
+        RefreshLinks();
+
+        EditingDiscarded?.Invoke(this, EventArgs.Empty);
+        TermsChanged?.Invoke(this, EventArgs.Empty);
+    }
 
     private void NavigateThroughHistory(Guid? symbolId)
     {

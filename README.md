@@ -45,10 +45,18 @@ pronto para colar numa IA: explica o que é o LEL e o formato do arquivo, e pede
 ### Ler e editar
 
 Todo símbolo abre para leitura. Para alterar, clique em **Editar** (ou dê dois cliques na
-ficha): a ficha vira formulário. **Concluir** volta para a leitura; trocar de símbolo também.
+ficha): a ficha vira formulário, com **Salvar** e **Cancelar**.
 
-O que você digita no formulário já vale na hora: "Concluir" só fecha o formulário, não é um
-"gravar". Para o disco, continua sendo o Ctrl+S. Um símbolo recém-criado já abre no formulário.
+O que você altera no formulário aparece na tela na hora (os links são remarcados), mas só
+entra no léxico com **Salvar**. **Cancelar** descarta tudo e volta para a leitura. Um símbolo
+recém-criado já abre no formulário; se for cancelado, deixa de existir.
+
+Sair do formulário de outro jeito (clicar em outro símbolo, num link, em Voltar) com
+alterações pergunta se salva ou descarta. Símbolo novo em que nada foi preenchido é
+descartado sem pergunta.
+
+"Salvar" não grava o arquivo: para o disco, continua sendo o Ctrl+S. Ctrl+S com o formulário
+aberto grava o que está nele, e o formulário continua aberto.
 
 Depois de **Validar**, a ficha de cada símbolo mostra o que a validação apontou nele.
 
@@ -247,7 +255,9 @@ mesmo comando na paleta (Ctrl+Shift+P). Qualquer arquivo `.lel` abre no editor.
 
 **O que é do VS Code:**
 
-- **Salvar e desfazer** são os do VS Code: Ctrl+S grava, e Ctrl+Z fora de uma caixa de texto
+- **O asterisco de "modificado"** da aba só acende no **Salvar** do formulário (no Visual
+  Studio acende já na primeira alteração).
+- **Salvar o arquivo e desfazer** são os do VS Code: Ctrl+S grava, e Ctrl+Z fora de uma caixa de texto
   desfaz a última alteração do léxico.
 - **Validar** manda os problemas para o painel **Problemas**; cada um aponta para a linha do
   símbolo no arquivo. Salvar também valida.

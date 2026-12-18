@@ -482,12 +482,19 @@
                             <StackPanel Margin="24,10,20,24" DataContext="{Binding SelectedSymbol}"
                                         MaxWidth="640" HorizontalAlignment="Left">
 
-                                <!-- O que se digita já vale; "Concluir" só fecha o formulário. -->
+                                <!-- O que se digita aparece na hora, mas é um rascunho: "Salvar" fica com
+                                     ele e "Cancelar" volta o léxico ao que era. -->
                                 <DockPanel Margin="0,0,0,10" LastChildFill="False">
                                     <TextBlock DockPanel.Dock="Left" Text="EDITANDO" Style="{StaticResource SectionLabel}" />
-                                    <Button DockPanel.Dock="Right" Content="Concluir" Style="{StaticResource OutlineButton}"
-                                            ToolTip="Fecha o formulário e volta para a leitura"
-                                            Click="OnFinishEditingClick" />
+                                    <Button DockPanel.Dock="Right" Content="Salvar" Style="{StaticResource OutlineButton}"
+                                            ToolTip="Fica com as alterações e volta para a leitura"
+                                            Click="OnSaveEditingClick" />
+                                    <!-- Focusable=False: clicar aqui não tira o foco da caixa em edição.
+                                         Tirar o foco confirmaria o texto dela, justo o que o Cancelar não quer. -->
+                                    <Button DockPanel.Dock="Right" Content="Cancelar" Style="{StaticResource FlatButton}"
+                                            Margin="0,0,6,0" Focusable="False"
+                                            ToolTip="Descarta as alterações e fecha o formulário"
+                                            Click="OnCancelEditingClick" />
                                     <Button DockPanel.Dock="Right" Content="Excluir símbolo" Style="{StaticResource FlatButton}"
                                             Margin="0,0,6,0"
                                             Command="{Binding DataContext.DeleteSymbolCommand, ElementName=Root}" />

@@ -108,11 +108,29 @@ public partial class LexiconEditorControl : UserControl
         }
     }
 
-    /// <summary>"Concluir": confirma o que ainda está pendente nas caixas e volta para a leitura.</summary>
-    private void OnFinishEditingClick(object sender, RoutedEventArgs e)
+    /// <summary>"Salvar": confirma o que ainda está pendente nas caixas, fica com as alterações e volta para a leitura.</summary>
+    private void OnSaveEditingClick(object sender, RoutedEventArgs e)
     {
         CommitPendingEdits();
-        _viewModel?.FinishEditingCommand.Execute(null);
+        _viewModel?.SaveEditingCommand.Execute(null);
+    }
+
+    /// <summary>
+    /// "Cancelar": descarta as alterações do formulário. Antes, limpa o que está digitado e
+    /// ainda não confirmado nas caixas Nome e sinônimo: as duas confirmam sozinhas ao perder
+    /// o foco, e o formulário sumindo da tela conta como perder o foco.
+    /// </summary>
+    private void OnCancelEditingClick(object sender, RoutedEventArgs e)
+    {
+        BindingExpression? nameBinding = NameBox.GetBindingExpression(TextBox.TextProperty);
+        nameBinding?.UpdateTarget();
+
+        if (SynonymBox.DataContext is SymbolViewModel symbol)
+        {
+            symbol.NewSynonymText = "";
+        }
+
+        _viewModel?.CancelEditingCommand.Execute(null);
     }
 
     private void CommitPendingSynonym()

@@ -21,6 +21,7 @@
 
     // Espera depois da última tecla antes de mandar o texto (e remarcar os links).
     const TYPING_DELAY_MS = 300;
+    const CARD_MIN_WIDTH = 300;
     const DIAGRAM_MIN_WIDTH = 180;
     const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 
@@ -28,6 +29,7 @@
         model: null,            // a análise mais recente do léxico
         selectedId: null,
         isEditing: false,       // false: ficha de leitura; true: formulário
+        returnToId: null,       // símbolo que estava aberto antes de "Novo símbolo" (para o Cancelar)
         search: '',
         history: [],            // símbolos visitados, como num navegador
         historyIndex: -1,
@@ -189,11 +191,28 @@
         state.historyIndex = Math.min(newIndex, kept.length - 1);
     }
 
+    /**
+     * Sair do formulário sem clicar em Salvar nem em Cancelar (clicou em outro símbolo, num
+     * link, em Voltar...). Quem decide é a extensão: nada mudou, só fecha; mudou, pergunta se
+     * salva ou descarta. Depois ela devolve "then", o que o usuário queria fazer, para a
+     * tela continuar de onde parou.
+     */
+    function requestLeave(then) {
+        const symbol = selectedSymbol();
+
+        commitFocusedField();
+        flushPending();
+        post({ type: 'leaveEdit', name: symbol ? displayName(symbol) : '', then });
+    }
+
     /** Troca o símbolo selecionado. Todo símbolo abre para leitura. */
     function select(id, fromHistory) {
-        flushPending();
-
         if (id === state.selectedId) {
+            return;
+        }
+
+        if (state.isEditing) {
+            requestLeave({ kind: 'select', id });
             return;
         }
 
@@ -214,6 +233,11 @@
             return;
         }
 
+        if (state.isEditing) {
+            requestLeave({ kind: 'select', id });
+            return;
+        }
+
         if (!visibleSymbols().includes(target)) {
             state.search = '';
             shell.search.value = '';
@@ -223,6 +247,11 @@
     }
 
     function goBack() {
+        if (state.isEditing) {
+            requestLeave({ kind: 'back' });
+            return;
+        }
+
         if (state.historyIndex > 0) {
             state.historyIndex--;
             navigateThroughHistory();
@@ -230,6 +259,11 @@
     }
 
     function goForward() {
+        if (state.isEditing) {
+            requestLeave({ kind: 'forward' });
+            return;
+        }
+
         if (state.historyIndex < state.history.length - 1) {
             state.historyIndex++;
             navigateThroughHistory();
@@ -250,6 +284,12 @@
     // ------------------------------------------------------------------ ações
 
     function addSymbol() {
+        if (state.isEditing) {
+            requestLeave({ kind: 'add' });
+            return;
+        }
+
+        state.returnToId = state.selectedId;
         sendOp({ kind: 'addSymbol' }, { kind: 'added' });
     }
 
@@ -269,18 +309,38 @@
         });
     }
 
+    /**
+     * Abre o formulário. A partir daqui as alterações ficam num rascunho, guardado pela
+     * extensão: aparecem na tela (os links são remarcados), mas só vão para o arquivo com
+     * "Salvar". "Cancelar" joga o rascunho fora.
+     */
     function startEditing() {
         if (selectedSymbol() && !state.isEditing) {
+            post({ type: 'beginEdit' });
             state.isEditing = true;
+            state.returnToId = null;
             renderDetail();
         }
     }
 
-    function finishEditing() {
+    /** "Salvar": confirma o rascunho e volta para a leitura. */
+    function saveEditing() {
         commitFocusedField();
         flushPending();
+        post({ type: 'saveEdit' });
         state.isEditing = false;
         renderDetail();
+    }
+
+    /** "Cancelar": descarta o rascunho, inclusive o que ainda nem foi enviado. */
+    function cancelEditing() {
+        if (pending) {
+            clearTimeout(pending.timer);
+            pending = null;
+        }
+
+        post({ type: 'cancelEdit' });
+        state.isEditing = false;
     }
 
     /** Confirma o que está digitado na caixa em foco (sinônimo ainda não adicionado, nome...). */
@@ -395,7 +455,7 @@
         parts.footer = h('div', { class: 'footer' });
         const center = h('section', { class: 'center' }, h('div', { class: 'detail-scroll' }, parts.detail), parts.footer);
 
-        parts.splitter = h('div', { class: 'splitter', title: 'Arraste para mudar a largura do diagrama', on: { mousedown: onSplitterMouseDown } });
+        parts.splitter = h('div', { class: 'splitter', title: 'Arraste para mudar a largura da ficha e do diagrama', on: { mousedown: onSplitterMouseDown } });
         parts.diagram = h('aside', { class: 'diagram' });
         parts.menu = h('div', { class: 'menu', hidden: true });
 
@@ -679,7 +739,16 @@
                 h('span', { class: 'section-label', text: 'EDITANDO' }),
                 h('span', { class: 'toolbar-fill' }),
                 h('button', { class: 'flat', text: 'Excluir símbolo', on: { click: () => deleteSymbol(symbolById(symbol.id) || symbol) } }),
-                h('button', { class: 'outline', text: 'Concluir', title: 'Fecha o formulário e volta para a leitura', on: { click: finishEditing } })),
+                h('button', {
+                    class: 'outline', text: 'Cancelar', title: 'Descarta as alterações e fecha o formulário',
+                    on: {
+                        // Sem isto, o clique tiraria o foco da caixa em edição, e sair da caixa
+                        // confirma o que está digitado nela: justo o que o Cancelar não quer.
+                        mousedown: event => event.preventDefault(),
+                        click: cancelEditing,
+                    },
+                }),
+                h('button', { class: 'primary', text: 'Salvar', title: 'Confirma as alterações e volta para a leitura', on: { click: saveEditing } })),
             nameInput,
             h('div', { class: 'section-label field-label', text: 'TIPO' }),
             typeSelect,
@@ -940,6 +1009,7 @@
     function renderDiagram() {
         shell.diagram.hidden = !state.diagramVisible;
         shell.splitter.hidden = !state.diagramVisible;
+        shell.diagram.parentElement.classList.toggle('no-diagram', !state.diagramVisible);
         if (!state.diagramVisible) {
             return;
         }
@@ -970,7 +1040,8 @@
                 h('div', { class: 'graph-column side-center' },
                     h('div', { class: 'node center-node', text: displayName(symbol) })),
                 h('div', { class: 'graph-column side-right' }, ...cites.map(neighborBox))),
-            isIsolated && h('p', { class: 'hint isolated', text: 'Não cita nenhum símbolo e nenhum símbolo o cita.' }));
+            // Sem vizinho nenhum, o aviso; senão, texto vazio (um "false" aqui apareceria escrito na tela).
+            isIsolated ? h('p', { class: 'hint isolated', text: 'Não cita nenhum símbolo e nenhum símbolo o cita.' }) : '');
 
         drawWires();
     }
@@ -1086,13 +1157,16 @@
         event.preventDefault();
 
         const main = shell.diagram.parentElement;
+        const center = shell.detail.closest('.center');
 
+        // A divisória muda a largura da ficha; o diagrama fica com o que sobrar.
         const onMove = moveEvent => {
-            const frame = main.getBoundingClientRect();
-            const wanted = frame.right - moveEvent.clientX;
-            const width = Math.max(DIAGRAM_MIN_WIDTH, Math.min(wanted, frame.width * 0.6));
+            const cardLeft = center.getBoundingClientRect().left;
+            const largest = main.getBoundingClientRect().right - cardLeft - DIAGRAM_MIN_WIDTH;
+            const wanted = moveEvent.clientX - cardLeft;
+            const width = Math.max(CARD_MIN_WIDTH, Math.min(wanted, largest));
 
-            shell.diagram.style.width = width + 'px';
+            center.style.width = width + 'px';
             drawWires();
         };
 
@@ -1129,6 +1203,14 @@
             if (state.selectedId) {
                 visit(state.selectedId);
             }
+        } else if (tag.kind === 'editCancelled') {
+            state.isEditing = false;
+            // Cancelou um símbolo novo: ele sumiu, volta para o que estava aberto antes.
+            if (!symbolById(state.selectedId) && symbolById(state.returnToId)) {
+                state.selectedId = state.returnToId;
+            }
+        } else if (tag.kind === 'left' || tag.kind === 'reloaded') {
+            state.isEditing = false;
         } else if (tag.kind === 'addedDescription' && typeof outcome.index === 'number') {
             focusRequest = { key: `${tag.field}:${outcome.index}` };
         } else if (tag.kind === 'addedSynonym') {
@@ -1142,6 +1224,28 @@
 
         cleanHistory();
         renderAll();
+
+        if (tag.kind === 'left') {
+            continueAfterLeaving(tag.then || {});
+        }
+    }
+
+    /** O formulário foi fechado pela extensão: faz o que o usuário tinha pedido antes. */
+    function continueAfterLeaving(then) {
+        switch (then.kind) {
+            case 'select':
+                navigateTo(then.id);
+                break;
+            case 'back':
+                goBack();
+                break;
+            case 'forward':
+                goForward();
+                break;
+            case 'add':
+                addSymbol();
+                break;
+        }
     }
 
     window.addEventListener('message', event => {

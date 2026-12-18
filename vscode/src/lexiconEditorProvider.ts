@@ -5,6 +5,21 @@ import { ServerClient } from './serverClient';
 const RENAME_UPDATE_TEXTS = 'Trocar nos textos';
 const RENAME_NAME_ONLY = 'Só renomear';
 const DELETE_CONFIRM = 'Excluir';
+const LEAVE_SAVE = 'Salvar';
+const LEAVE_DISCARD = 'Descartar';
+
+/**
+ * Rascunho: o que existe enquanto o formulário de um símbolo está aberto. As alterações
+ * mudam só o texto de trabalho (e a tela); o documento fica como estava até o "Salvar".
+ */
+interface Draft {
+    /** O texto do léxico quando o formulário abriu. É para ele que o "Cancelar" volta. */
+    baseText: string;
+    /** Verdadeiro quando o formulário é de um símbolo recém-criado em "Novo símbolo". */
+    isNewSymbol: boolean;
+    /** Verdadeiro depois da primeira alteração feita no formulário. */
+    wasTouched: boolean;
+}
 
 /** Quanto esperar a tela entregar o que ainda está sendo digitado antes de gravar. */
 const FLUSH_TIMEOUT_MS = 800;
@@ -63,6 +78,9 @@ export class EditorSession {
 
     /** O último texto que esta sessão escreveu no documento (para reconhecer a própria alteração). */
     private lastWrittenText: string | undefined;
+
+    /** Preenchido enquanto o formulário de edição está aberto na tela. */
+    private draft: Draft | undefined;
 
     /** Fila: os pedidos ao servidor rodam um de cada vez, na ordem em que a tela os fez. */
     private queue: Promise<void> = Promise.resolve();
@@ -150,6 +168,22 @@ export class EditorSession {
                 this.enqueue(() => this.applyOperation(message.op, message.tag));
                 break;
 
+            case 'beginEdit':
+                this.enqueue(async () => this.beginDraft(false));
+                break;
+
+            case 'saveEdit':
+                this.enqueue(() => this.saveDraft({ kind: 'editSaved' }));
+                break;
+
+            case 'cancelEdit':
+                this.enqueue(() => this.discardDraft({ kind: 'editCancelled' }));
+                break;
+
+            case 'leaveEdit':
+                this.enqueue(() => this.leaveDraft(message.name, message.then));
+                break;
+
             case 'rename':
                 this.enqueue(() => this.rename(message.symbolId, message.oldName, message.newName));
                 break;
@@ -184,31 +218,113 @@ export class EditorSession {
                 name: path.basename(this.document.uri.fsPath, path.extname(this.document.uri.fsPath)),
             });
 
+            // O documento mudou por fora: o rascunho que estava aberto não vale mais.
+            this.draft = undefined;
             this.workingText = result.text;
-            this.post({ type: 'model', analysis: result.analysis });
+            this.post({ type: 'model', analysis: result.analysis, tag: { kind: 'reloaded' } });
         } catch (error) {
+            this.draft = undefined;
             this.post({ type: 'loadError', message: errorMessage(error) });
         }
     }
 
-    private async applyOperation(operation: object, tag?: object): Promise<void> {
+    private async applyOperation(operation: { kind?: string; [property: string]: unknown }, tag?: object): Promise<void> {
+        // "Novo símbolo" já abre o formulário: o símbolo nasce dentro de um rascunho.
+        const opensNewSymbolForm = operation.kind === 'addSymbol' && !this.draft;
+        if (opensNewSymbolForm) {
+            this.beginDraft(true);
+        } else if (this.draft) {
+            this.draft.wasTouched = true;
+        }
+
         const result = await this.server.request<ServerResult>('edit', { text: this.workingText, op: operation });
         await this.commit(result, tag);
     }
 
-    /** Guarda o texto novo, escreve no documento (que fica "modificado") e atualiza a tela. */
+    /**
+     * Guarda o texto novo e atualiza a tela. Fora de um rascunho, também escreve no documento
+     * (que fica "modificado"). Dentro de um, o documento espera o "Salvar".
+     */
     private async commit(result: ServerResult, tag?: object): Promise<void> {
         this.workingText = result.text;
 
-        if (normalizeLineBreaks(result.text) !== normalizeLineBreaks(this.document.getText())) {
-            this.lastWrittenText = normalizeLineBreaks(result.text);
-
-            const edit = new vscode.WorkspaceEdit();
-            edit.replace(this.document.uri, this.wholeDocument(), result.text);
-            await vscode.workspace.applyEdit(edit);
+        if (!this.draft) {
+            await this.writeDocument();
         }
 
         this.post({ type: 'model', analysis: result.analysis, outcome: result.outcome, tag });
+    }
+
+    /** Põe o texto de trabalho no documento, se for diferente do que está lá. */
+    private async writeDocument(): Promise<void> {
+        if (normalizeLineBreaks(this.workingText) === normalizeLineBreaks(this.document.getText())) {
+            return;
+        }
+
+        this.lastWrittenText = normalizeLineBreaks(this.workingText);
+
+        const edit = new vscode.WorkspaceEdit();
+        edit.replace(this.document.uri, this.wholeDocument(), this.workingText);
+        await vscode.workspace.applyEdit(edit);
+    }
+
+    private beginDraft(isNewSymbol: boolean): void {
+        if (!this.draft) {
+            this.draft = { baseText: this.workingText, isNewSymbol, wasTouched: false };
+        }
+    }
+
+    /** "Salvar" do formulário: o rascunho vai para o documento. */
+    private async saveDraft(tag: object): Promise<void> {
+        this.draft = undefined;
+        await this.writeDocument();
+        await this.postCurrentModel(tag);
+    }
+
+    /** "Cancelar" do formulário: o léxico volta a ser o de quando o formulário abriu. */
+    private async discardDraft(tag: object): Promise<void> {
+        if (this.draft) {
+            this.workingText = this.draft.baseText;
+            this.draft = undefined;
+        }
+
+        await this.postCurrentModel(tag);
+    }
+
+    /**
+     * O usuário saiu do formulário sem Salvar nem Cancelar. Símbolo novo em que nada foi
+     * preenchido é descartado sem pergunta; rascunho sem alteração só fecha; com alteração,
+     * pergunta. Fechar a pergunta (Esc) mantém o formulário aberto.
+     */
+    private async leaveDraft(symbolName: string, then: object): Promise<void> {
+        const tag = { kind: 'left', then };
+        const draft = this.draft;
+
+        const isUntouchedNewSymbol = draft !== undefined && draft.isNewSymbol && !draft.wasTouched;
+        const hasChanges = draft !== undefined
+            && normalizeLineBreaks(draft.baseText) !== normalizeLineBreaks(this.workingText);
+
+        if (!draft || isUntouchedNewSymbol || !hasChanges) {
+            await this.discardDraft(tag);
+            return;
+        }
+
+        const choice = await vscode.window.showWarningMessage(
+            `Salvar as alterações em "${symbolName}"?`,
+            { modal: true, detail: 'O formulário foi deixado sem Salvar nem Cancelar.' },
+            LEAVE_SAVE, LEAVE_DISCARD);
+
+        if (choice === LEAVE_SAVE) {
+            await this.saveDraft(tag);
+        } else if (choice === LEAVE_DISCARD) {
+            await this.discardDraft(tag);
+        }
+    }
+
+    /** Manda para a tela a análise do texto de trabalho como ele está agora. */
+    private async postCurrentModel(tag: object): Promise<void> {
+        const result = await this.server.request<ServerResult>('open', { text: this.workingText });
+        this.post({ type: 'model', analysis: result.analysis, tag });
     }
 
     /** Renomear: se o nome é citado em outras descrições, pergunta se troca nesses textos também. */
@@ -237,6 +353,16 @@ export class EditorSession {
     }
 
     private async deleteSymbol(symbolId: string, name: string, tag?: object): Promise<void> {
+        // Excluir de dentro do formulário: o rascunho é descartado antes. Se o símbolo só
+        // existia no rascunho (era novo), descartar já o apagou e não há o que perguntar.
+        if (this.draft) {
+            const existedBeforeDraft = this.draft.baseText.includes(`"${symbolId}"`);
+            if (!existedBeforeDraft) {
+                await this.discardDraft(tag ?? { kind: 'editCancelled' });
+                return;
+            }
+        }
+
         const counts = await this.server.request<{ descriptionsCiting: number }>(
             'countCitations', { text: this.workingText, symbolId });
 
@@ -248,6 +374,11 @@ export class EditorSession {
             `Excluir "${name}"?`, { modal: true, detail }, DELETE_CONFIRM);
 
         if (choice === DELETE_CONFIRM) {
+            if (this.draft) {
+                this.workingText = this.draft.baseText;
+                this.draft = undefined;
+            }
+
             await this.applyOperation({ kind: 'deleteSymbol', symbolId }, tag);
         }
     }
@@ -268,7 +399,10 @@ export class EditorSession {
         this.enqueue(() => this.load());
     }
 
-    /** Antes de gravar: espera o que está sendo digitado e descarta link desfeito que ficou órfão. */
+    /**
+     * Antes de gravar: espera o que está sendo digitado e descarta link desfeito que ficou
+     * órfão. Com o formulário aberto, o rascunho entra na gravação.
+     */
     private onWillSave(event: vscode.TextDocumentWillSaveEvent): void {
         if (event.document === this.document) {
             event.waitUntil(this.prepareSave());
@@ -290,6 +424,12 @@ export class EditorSession {
             this.workingText = result.text;
             this.lastWrittenText = normalizeLineBreaks(result.text);
             this.post({ type: 'model', analysis: result.analysis });
+
+            // Ctrl+S com o formulário aberto grava o que está na tela; o formulário continua
+            // aberto e o "Cancelar" passa a voltar para este ponto.
+            if (this.draft) {
+                this.draft = { baseText: result.text, isNewSymbol: false, wasTouched: false };
+            }
 
             return [vscode.TextEdit.replace(this.wholeDocument(), result.text)];
         } catch {

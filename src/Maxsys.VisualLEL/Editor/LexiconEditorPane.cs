@@ -45,6 +45,9 @@ public sealed class LexiconEditorPane : WindowPane,
     private string _filePath = "";
     private bool _isDirty;
 
+    // Como estava o "modificado" quando o formulário abriu: é para onde o "Cancelar" o devolve.
+    private bool _wasDirtyBeforeEditing;
+
     // Vigia do arquivo no disco: o "cookie" é o recibo que o VS devolve para cancelar depois.
     private uint _fileChangeCookie = NO_COOKIE;
     private int _ignoreFileChangesCount;
@@ -102,6 +105,28 @@ public sealed class LexiconEditorPane : WindowPane,
             ANSWER_YES => RenameChoice.UpdateTexts,
             ANSWER_NO => RenameChoice.NameOnly,
             _ => RenameChoice.Cancel,
+        };
+    }
+
+    public LeaveEditingChoice AskLeaveEditing(string symbolName)
+    {
+        ThreadHelper.ThrowIfNotOnUIThread();
+
+        // Sim = salva, Não = descarta, Cancelar = continua no formulário.
+        int answer = VsShellUtilities.ShowMessageBox(
+            _package,
+            $"Salvar as alterações em \"{symbolName}\"?" + Environment.NewLine
+                + "O formulário foi deixado sem Salvar nem Cancelar.",
+            MESSAGE_TITLE,
+            OLEMSGICON.OLEMSGICON_QUERY,
+            OLEMSGBUTTON.OLEMSGBUTTON_YESNOCANCEL,
+            OLEMSGDEFBUTTON.OLEMSGDEFBUTTON_FIRST);
+
+        return answer switch
+        {
+            ANSWER_YES => LeaveEditingChoice.Save,
+            ANSWER_NO => LeaveEditingChoice.Discard,
+            _ => LeaveEditingChoice.Stay,
         };
     }
 
@@ -287,6 +312,12 @@ public sealed class LexiconEditorPane : WindowPane,
             }
 
             _isDirty = false;
+
+            // Gravou com o formulário aberto: o que estava nele agora é o arquivo, e o
+            // "Cancelar" passa a voltar para este ponto.
+            _wasDirtyBeforeEditing = false;
+            _viewModel.OnFileSaved();
+
             RememberFileTimestamp();
         }
 
@@ -462,6 +493,8 @@ public sealed class LexiconEditorPane : WindowPane,
         var viewModel = new LexiconEditorViewModel(lexicon, this);
 
         viewModel.Modified += (_, __) => _isDirty = true;
+        viewModel.EditingStarted += (_, __) => _wasDirtyBeforeEditing = _isDirty;
+        viewModel.EditingDiscarded += (_, __) => _isDirty = _wasDirtyBeforeEditing;
         viewModel.ValidateRequested += (_, __) =>
         {
             ThreadHelper.ThrowIfNotOnUIThread();
