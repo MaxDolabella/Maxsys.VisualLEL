@@ -3,8 +3,8 @@
   <Metadata>
     <Identity Id="Maxsys.VisualLEL.ade1d3e3-99de-41ee-8869-b4a65b3b6e6d" Version="0.0.1" Language="en-US" Publisher="Maxsys" />
     <DisplayName>Visual LEL</DisplayName>
-    <Description xml:space="preserve">Editor de léxico do domínio (LEL, Léxico Ampliado da Linguagem) dentro da solution: símbolos com noções e impactos, links automáticos entre eles e validação.</Description>
-    <MoreInfo>https://github.com/MaxDolabella</MoreInfo>
+    <Description xml:space="preserve">Editor de léxico do domínio (LEL, Language Extended Lexicon) dentro da solution: símbolos com noções e impactos, links automáticos entre eles e validação.</Description>
+    <MoreInfo>https://github.com/MaxDolabella/Maxsys.VisualLEL</MoreInfo>
     <License>Resources\LICENSE.txt</License>
     <Icon>Resources\visual-lel-256.png</Icon>
     <PreviewImage>Resources\visual-lel-256.png</PreviewImage>

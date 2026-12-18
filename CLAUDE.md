@@ -51,3 +51,5 @@ Teste do VSIX é manual, na instância experimental do VS (F5 no projeto `Maxsys
 - `const` em UPPER_SNAKE_CASE (estilo de casa).
 - Não empacotar Newtonsoft.Json no VSIX (`ExcludeAssets="runtime"`); o VS fornece.
 - Comentários, docs e textos da interface em pt-BR; identificadores em inglês.
+- O `README.md` tem uma versão em inglês, `README.en.md`, e a página da loja do VS Code
+  (`vscode/README.md`) traz os dois idiomas. Mudou um, atualize os outros.

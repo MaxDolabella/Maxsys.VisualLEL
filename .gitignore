@@ -491,3 +491,6 @@ vscode/CHANGELOG.md
 
 # Notas locais do Claude Code
 CLAUDE.local.md
+
+# Léxicos (.lel) usados para testar as extensões
+*.lel

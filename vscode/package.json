@@ -6,7 +6,14 @@
   "publisher": "maxsys-tech",
   "preview": true,
   "icon": "icon.png",
-  "homepage": "https://github.com/MaxDolabella",
+  "homepage": "https://github.com/MaxDolabella/Maxsys.VisualLEL",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/MaxDolabella/Maxsys.VisualLEL.git"
+  },
+  "bugs": {
+    "url": "https://github.com/MaxDolabella/Maxsys.VisualLEL/issues"
+  },
   "keywords": [
     "lel",
     "lal",
@@ -99,7 +106,7 @@
     "compile": "tsc -p .",
     "watch": "tsc -watch -p .",
     "build": "npm run copy:docs && npm run build:server && npm run compile",
-    "package": "npm run build && vsce package --no-dependencies --allow-missing-repository",
+    "package": "npm run build && vsce package --no-dependencies",
     "vscode:prepublish": "npm run build",
     "copy:docs": "node -e \"const fs=require('fs');fs.copyFileSync('../LICENSE','LICENSE');fs.copyFileSync('../CHANGELOG.md','CHANGELOG.md')\""
   },

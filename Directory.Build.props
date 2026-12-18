@@ -1,0 +1,18 @@
+<Project>
+  <!--
+    Vale para todos os projetos da solution, só no build de Release (o que é distribuído).
+
+    Sem isto, cada DLL guarda o caminho completo da pasta onde foi compilada (por exemplo o
+    do arquivo .pdb, o arquivo de símbolos usado para depurar), e esse caminho iria junto
+    dentro dos pacotes das extensões.
+
+    - DebugType=none: não gera .pdb nem grava o caminho dele na DLL.
+    - PathMap: qualquer outro caminho de código-fonte que o compilador grave vira "/_/".
+  -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+    <Deterministic>true</Deterministic>
+    <PathMap>$(MSBuildThisFileDirectory)=/_/</PathMap>
+  </PropertyGroup>
+</Project>

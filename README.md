@@ -1,5 +1,7 @@
 # Visual LEL
 
+**Português** | [English](README.en.md)
+
 Extensão para o Visual Studio 2026 e para o VS Code que mantém o **léxico do domínio** dentro
 da solution, ao lado do código, e sugere os termos do léxico na hora de dar nome às coisas no C#.
 
@@ -7,8 +9,8 @@ Este documento descreve o editor no Visual Studio. No VS Code a tela e as regras
 o que muda (instalar, criar o arquivo, onde aparecem os problemas) está em
 [No VS Code](#no-vs-code).
 
-Um LEL (Léxico Ampliado da Linguagem; em inglês, *Language Extended Lexicon*) é um glossário
-em que cada termo, chamado **símbolo**, tem:
+LEL é a sigla de *Language Extended Lexicon*, conhecido em português como LAL (Léxico
+Ampliado da Linguagem). É um glossário em que cada termo, chamado **símbolo**, tem:
 
 - **noções**: o que o símbolo significa;
 - **impactos**: o que ele provoca no negócio.
@@ -245,7 +247,7 @@ abre no outro.
 regras do léxico rodam num programa .NET que a extensão inicia sozinha.
 
 **Instalar:** na pasta `vscode`, rode `npm install` e `npm run package`. Sai um
-`visual-lel-0.1.0.vsix`; no VS Code, **Extensões > ... > Instalar do VSIX...**.
+`visual-lel-<versão>.vsix`; no VS Code, **Extensões > ... > Instalar do VSIX...**.
 
 **Criar um léxico:** botão direito numa pasta do Explorador > **Novo léxico (LEL)…**, ou o
 mesmo comando na paleta (Ctrl+Shift+P). Qualquer arquivo `.lel` abre no editor.
