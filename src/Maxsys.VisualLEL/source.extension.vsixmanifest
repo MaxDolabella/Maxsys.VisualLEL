@@ -1,14 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
 <PackageManifest Version="2.0.0" xmlns="http://schemas.microsoft.com/developer/vsx-schema/2011" xmlns:d="http://schemas.microsoft.com/developer/vsx-schema-design/2011">
   <Metadata>
-    <Identity Id="Maxsys.VisualLEL.ade1d3e3-99de-41ee-8869-b4a65b3b6e6d" Version="0.1.0" Language="en-US" Publisher="Maxsys" />
+    <Identity Id="Maxsys.VisualLEL.ade1d3e3-99de-41ee-8869-b4a65b3b6e6d" Version="0.0.1" Language="en-US" Publisher="Maxsys" />
     <DisplayName>Visual LEL</DisplayName>
     <Description xml:space="preserve">Editor de léxico do domínio (LEL, Léxico Ampliado da Linguagem) dentro da solution: símbolos com noções e impactos, links automáticos entre eles e validação.</Description>
-    <Tags>lel, lal, lexico, requisitos, glossario</Tags>
+    <MoreInfo>https://github.com/MaxDolabella</MoreInfo>
+    <License>Resources\LICENSE.txt</License>
+    <Icon>Resources\visual-lel-256.png</Icon>
+    <PreviewImage>Resources\visual-lel-256.png</PreviewImage>
+    <Tags>lel, lal, lexico, glossario, requisitos, dominio, lexicon, glossary, requirements</Tags>
+    <!-- Selo "Preview" na página da loja: avisa que é uma versão de prévia. Sai na 1.0. -->
+    <Preview>true</Preview>
   </Metadata>
   <Installation>
     <!-- Mesmo alvo do template oficial do VS 18: a partir do 17.14 (VS 2022) o pacote roda igual no 18 (VS 2026). -->
     <InstallationTarget Id="Microsoft.VisualStudio.Community" Version="[17.14, )">
+      <ProductArchitecture>amd64</ProductArchitecture>
+    </InstallationTarget>
+    <InstallationTarget Id="Microsoft.VisualStudio.Pro" Version="[17.14, )">
+      <ProductArchitecture>amd64</ProductArchitecture>
+    </InstallationTarget>
+    <InstallationTarget Id="Microsoft.VisualStudio.Enterprise" Version="[17.14, )">
       <ProductArchitecture>amd64</ProductArchitecture>
     </InstallationTarget>
   </Installation>

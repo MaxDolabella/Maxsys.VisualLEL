@@ -1,7 +1,6 @@
 # Design
 
-O que o produto faz e por quê está em `superpowers/specs/2026-12-15-lal-editor-design.md`
-(editor) e `superpowers/specs/2026-12-15-lel-intellisense-design.md` (IntelliSense).
+O que o produto faz, do ponto de vista de quem usa, está no `README.md`.
 Este documento explica **como o código está organizado** para quem vai mantê-lo.
 
 ## Estrutura

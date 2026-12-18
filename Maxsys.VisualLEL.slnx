@@ -3,13 +3,9 @@
     <File Path=".gitignore" />
     <File Path="CLAUDE.md" />
     <File Path="README.md" />
-    <File Path="docs/BACKLOG.md" />
+    <File Path="CHANGELOG.md" />
+    <File Path="LICENSE" />
     <File Path="docs/DESIGN.md" />
-    <File Path="docs/GERAR-LEL-COM-IA.md" />
-    <File Path="docs/TESTE-MANUAL.md" />
-    <File Path="docs/superpowers/plans/2026-12-15-lel-editor-fase1.md" />
-    <File Path="docs/superpowers/specs/2026-12-15-lal-editor-design.md" />
-    <File Path="docs/superpowers/specs/2026-12-15-lel-intellisense-design.md" />
   </Folder>
   <Folder Name="/src/">
     <Project Path="src/Maxsys.VisualLEL.CodeAnalysis/Maxsys.VisualLEL.CodeAnalysis.csproj" />

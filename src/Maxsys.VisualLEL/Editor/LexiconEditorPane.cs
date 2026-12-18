@@ -201,7 +201,7 @@ public sealed class LexiconEditorPane : WindowPane,
         bool wasSaved = ErrorHandler.Succeeded(result) && pfSaveCanceled == 0;
         if (wasSaved)
         {
-            // A spec pede validação também ao salvar.
+            // Salvar também valida, sem abrir a Error List.
             ValidateAndReport(showErrorList: false);
         }
 

@@ -485,4 +485,9 @@ $RECYCLE.BIN/
 vscode/node_modules/
 vscode/out/
 vscode/server/
+vscode/LICENSE
+vscode/CHANGELOG.md
 *.vsix
+
+# Notas locais do Claude Code
+CLAUDE.local.md

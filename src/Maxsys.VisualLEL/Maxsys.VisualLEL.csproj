@@ -52,6 +52,22 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!--
+      Ícone e licença que o source.extension.vsixmanifest cita. Os arquivos ficam na raiz do
+      repositório (um só para as duas extensões) e entram no VSIX na pasta Resources.
+    -->
+    <Content Include="..\..\assets\visual-lel-256.png" Link="Resources\visual-lel-256.png">
+      <IncludeInVSIX>true</IncludeInVSIX>
+      <VSIXSubPath>Resources</VSIXSubPath>
+    </Content>
+    <Content Include="..\..\LICENSE" Link="Resources\LICENSE.txt">
+      <IncludeInVSIX>true</IncludeInVSIX>
+      <VSIXSubPath>Resources</VSIXSubPath>
+      <TargetPath>LICENSE.txt</TargetPath>
+    </Content>
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- Textos numerados do pacote (nome do editor). MergeWithCTO junta este recurso ao dos menus (.vsct). -->
     <EmbeddedResource Update="VSPackage.resx">
       <MergeWithCTO>true</MergeWithCTO>

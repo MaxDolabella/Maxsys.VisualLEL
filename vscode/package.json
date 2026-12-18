@@ -2,14 +2,29 @@
   "name": "visual-lel",
   "displayName": "Visual LEL",
   "description": "Editor do léxico do domínio (LEL): símbolos com noções e impactos, links automáticos entre eles, validação e sugestões no C#.",
-  "version": "0.1.0",
-  "publisher": "maxsys",
-  "private": true,
-  "license": "UNLICENSED",
+  "version": "0.0.1",
+  "publisher": "maxsys-tech",
+  "preview": true,
+  "icon": "icon.png",
+  "homepage": "https://github.com/MaxDolabella",
+  "keywords": [
+    "lel",
+    "lal",
+    "léxico",
+    "glossário",
+    "requisitos",
+    "domínio",
+    "lexicon",
+    "glossary",
+    "requirements",
+    "ubiquitous language"
+  ],
+  "license": "MIT",
   "engines": {
     "vscode": "^1.90.0"
   },
   "categories": [
+    "Visualization",
     "Other"
   ],
   "main": "./out/extension.js",
@@ -83,9 +98,10 @@
     "build:server": "dotnet publish ../src/Maxsys.VisualLEL.Server -c Release -o server --nologo -v q",
     "compile": "tsc -p .",
     "watch": "tsc -watch -p .",
-    "build": "npm run build:server && npm run compile",
-    "package": "npm run build && vsce package --no-dependencies",
-    "vscode:prepublish": "npm run build"
+    "build": "npm run copy:docs && npm run build:server && npm run compile",
+    "package": "npm run build && vsce package --no-dependencies --allow-missing-repository",
+    "vscode:prepublish": "npm run build",
+    "copy:docs": "node -e \"const fs=require('fs');fs.copyFileSync('../LICENSE','LICENSE');fs.copyFileSync('../CHANGELOG.md','CHANGELOG.md')\""
   },
   "devDependencies": {
     "@types/node": "^20.14.0",

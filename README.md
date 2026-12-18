@@ -30,9 +30,6 @@ arquivo `.lel` é criado ali e abre no editor.
 
 Uma solution pode ter vários `.lel` (um por domínio). Os links valem só dentro do mesmo arquivo.
 
-Para começar o léxico de um projeto que já existe, `docs/GERAR-LEL-COM-IA.md` traz um pedido
-pronto para colar numa IA: explica o que é o LEL e o formato do arquivo, e pede o `.lel` do projeto.
-
 ## O editor
 
 - **Esquerda:** busca por nome ou sinônimo, lista dos símbolos em ordem alfabética e o
@@ -267,7 +264,6 @@ mesmo comando na paleta (Ctrl+Shift+P). Qualquer arquivo `.lel` abre no editor.
 
 ## Para quem vai mexer no código
 
-`CLAUDE.md` (comandos e regras), `docs/DESIGN.md` (arquitetura) e `docs/TESTE-MANUAL.md`
-(roteiro de teste na instância experimental). A extensão do VS Code está em `vscode/` e o
+`CLAUDE.md` (comandos e regras) e `docs/DESIGN.md` (arquitetura). A extensão do VS Code está em `vscode/` e o
 programa .NET que ela usa em `src/Maxsys.VisualLEL.Server`; para rodá-la, abra a pasta `vscode`
 no VS Code e aperte F5.
